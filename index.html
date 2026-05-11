@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seemab's Tables · An NYC Dining Field Guide</title>
+<meta name="description" content="A dark-mode dining field guide to New York, built by Seemab. Critic-ranked picks and a halal directory across five boroughs and Long Island.">
+<meta name="author" content="Seemab">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* base dark theme */
+    --bg:#0A0807;
+    --bg-soft:#13100D;
+    --surface:#1A1612;
+    --surface-2:#221C17;
+    --ink:#F5EDDF;
+    --ink-2:#C9BFAF;
+    --muted:#847A6B;
+    --line:rgba(245,237,223,0.10);
+    --line-2:rgba(245,237,223,0.22);
+
+    /* tab accent variables — overridden per tab */
+    --acc:#E8A93C;            /* NYT default: saffron */
+    --acc-2:#F3C45F;
+    --acc-deep:#8A5A12;
+    --acc-soft:rgba(232,169,60,0.12);
+    --acc-glow:rgba(232,169,60,0.40);
+
+    --want:#FF7A5C;
+    --rating:#F3C44C;
+    --new:#6ECF8E;
+
+    --radius:18px;
+    --radius-sm:10px;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 18px 40px rgba(0,0,0,.32);
+    --shadow-hover:0 1px 2px rgba(0,0,0,.5), 0 28px 60px rgba(0,0,0,.45);
+  }
+  body.tab-halal{
+    --acc:#34D5A8;
+    --acc-2:#6FEFC6;
+    --acc-deep:#117858;
+    --acc-soft:rgba(52,213,168,0.12);
+    --acc-glow:rgba(52,213,168,0.40);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Manrope",ui-sans-serif,system-ui,-apple-system,sans-serif;
+    font-size:15px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    min-height:100vh;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  /* Atmosphere: subtle radial glow at top + grain */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(900px 600px at 50% -200px, color-mix(in oklab, var(--acc) 18%, transparent), transparent 70%),
+      radial-gradient(1200px 800px at 100% 10%, rgba(255,122,92,0.05), transparent 60%);
+    transition:background .6s ease;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.06;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    mix-blend-mode:overlay;
+  }
+  main, header, footer, section { position:relative; z-index:2; }
+
+  a{color:var(--acc);text-decoration:none;border-bottom:1px solid transparent;transition:border-color .15s ease, color .15s ease;}
+  a:hover{border-bottom-color:var(--acc);}
+  ::selection{background:var(--acc);color:var(--bg);}
+
+  /* TOP BAR */
+  .topbar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(10,8,7,0.82);
+    backdrop-filter:saturate(180%) blur(14px);
+    -webkit-backdrop-filter:saturate(180%) blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:1300px;margin:0 auto;
+    padding:14px 28px;
+    display:flex;align-items:center;gap:18px;
+  }
+  .brand{display:flex;align-items:center;gap:12px;flex-shrink:0;color:var(--ink);}
+  .brand .logo{
+    width:42px;height:42px;border-radius:12px;
+    background:linear-gradient(135deg,var(--acc) 0%, var(--acc-deep) 100%);
+    color:#0A0807;display:grid;place-items:center;
+    font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;font-size:24px;
+    letter-spacing:-.02em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 6px 20px var(--acc-glow);
+    transition:background .4s ease, box-shadow .4s ease;
+  }
+  .brand .title{font-family:"Instrument Serif",serif;font-size:22px;line-height:1;letter-spacing:-.01em;}
+  .brand .title em{font-style:italic;color:var(--acc);}
+  .brand .sub{display:block;font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-top:4px;}
+
+  .searchbox{flex:1;max-width:520px;margin:0 auto;position:relative;}
+  .searchbox input{
+    width:100%;background:var(--surface-2);
+    border:1px solid var(--line);border-radius:999px;
+    padding:11px 16px 11px 44px;
+    font:500 14px/1 "Manrope",sans-serif;color:var(--ink);
+    outline:none;transition:border-color .2s,box-shadow .2s,background .2s;
+  }
+  .searchbox input::placeholder{color:var(--muted);}
+  .searchbox input:focus{border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-soft);background:var(--surface);}
+  .searchbox svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted);}
+  .searchbox kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:rgba(245,237,223,0.05);border:1px solid var(--line);color:var(--muted);font:500 11px/1 "JetBrains Mono",monospace;padding:5px 7px;border-radius:6px;}
+
+  .topbar-actions{display:flex;gap:8px;flex-shrink:0;}
+  .icon-btn{
+    background:transparent;border:1px solid var(--line);color:var(--ink-2);
+    width:40px;height:40px;border-radius:10px;
+    display:grid;place-items:center;cursor:pointer;
+    transition:all .15s ease;
+  }
+  .icon-btn:hover{border-color:var(--acc);color:var(--acc);}
+
+  /* TABS */
+  .tabs{
+    max-width:1300px;margin:0 auto;padding:36px 28px 0;
+    display:flex;align-items:flex-end;gap:0;
+    border-bottom:1px solid var(--line);
+    position:relative;
+  }
+  .tab{
+    background:none;border:none;cursor:pointer;
+    padding:14px 22px 18px;
+    font-family:"Instrument Serif",serif;font-size:34px;font-weight:400;line-height:1;letter-spacing:-.02em;
+    color:var(--muted);position:relative;
+    transition:color .25s ease;
+    display:flex;align-items:baseline;gap:10px;
+  }
+  .tab:first-child{padding-left:0;}
+  .tab .tab-meta{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);
+    transform:translateY(-4px);
+  }
+  .tab:hover{color:var(--ink-2);}
+  .tab.active{color:var(--ink);}
+  .tab.active .tab-meta{color:var(--acc);}
+  .tab-indicator{
+    position:absolute;bottom:-1px;height:2px;
+    background:var(--acc);
+    box-shadow:0 0 12px var(--acc-glow);
+    transition:left .35s cubic-bezier(.6,.05,.2,1), width .35s cubic-bezier(.6,.05,.2,1), background .4s ease;
+    border-radius:2px;
+  }
+
+  /* HERO */
+  .hero{max-width:1300px;margin:0 auto;padding:48px 28px 16px;}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--acc);
+    padding:6px 12px;border:1px solid var(--acc);border-radius:999px;
+    background:var(--acc-soft);
+    transition:color .3s, border-color .3s, background .3s;
+  }
+  .hero h1{
+    font-family:"Instrument Serif",serif;
+    font-weight:400;font-size:clamp(46px,7vw,92px);
+    line-height:1;
+    letter-spacing:-.03em;
+    color:var(--ink);
+    margin:22px 0 18px;
+  }
+  .hero h1 em{font-style:italic;color:var(--acc);}
+  .hero p.lede{max-width:720px;font-family:"Manrope",sans-serif;font-size:17px;line-height:1.6;color:var(--ink-2);margin:0;}
+  .hero-stats{display:flex;flex-wrap:wrap;gap:36px;margin-top:36px;padding-top:24px;border-top:1px solid var(--line);}
+  .hero-stat .n{font-family:"Instrument Serif",serif;font-style:italic;font-size:42px;font-weight:400;color:var(--ink);line-height:1;letter-spacing:-.02em;}
+  .hero-stat .l{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:6px;}
+
+  /* FILTERS */
+  .filterbar{max-width:1300px;margin:36px auto 8px;padding:0 28px;}
+  .filter-row{
+    display:flex;flex-wrap:wrap;gap:14px;align-items:center;
+    padding:16px 18px;
+    background:linear-gradient(180deg, var(--surface) 0%, var(--bg-soft) 100%);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .filter-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .filter-label{
+    font-family:"JetBrains Mono",monospace;
+    font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--muted);font-weight:500;
+    margin-right:6px;
+  }
+  .chip{
+    background:transparent;border:1px solid var(--line);
+    color:var(--ink-2);
+    padding:7px 13px;border-radius:999px;
+    font:500 13px/1.2 "Manrope",sans-serif;
+    cursor:pointer;
+    transition:all .15s ease;
+    display:inline-flex;align-items:center;gap:6px;
+    white-space:nowrap;
+  }
+  .chip:hover{border-color:var(--acc);color:var(--ink);}
+  .chip.active{background:var(--acc);color:var(--bg);border-color:var(--acc);box-shadow:0 6px 18px var(--acc-glow);}
+  .chip .count{opacity:.55;font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:500;}
+  .chip.active .count{opacity:.65;color:var(--bg);}
+  .chip-want.active{background:var(--want);border-color:var(--want);color:#1A0F0B;box-shadow:0 6px 18px rgba(255,122,92,.35);}
+  .chip-been.active{background:var(--rating);border-color:var(--rating);color:#1A130B;box-shadow:0 6px 18px rgba(243,196,76,.32);}
+  .chip-new.active{background:var(--new);border-color:var(--new);color:#0A1B11;box-shadow:0 6px 18px rgba(110,207,142,.32);}
+
+  select.chip-select{
+    appearance:none;-webkit-appearance:none;
+    background:var(--surface-2) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%23847A6B' fill='none' stroke-width='1.6' stroke-linecap='round'/></svg>") no-repeat right 12px center;
+    background-size:10px;padding-right:30px;
+    border:1px solid var(--line);border-radius:999px;
+    padding:7px 32px 7px 14px;
+    font:500 13px/1.2 "Manrope",sans-serif;color:var(--ink-2);cursor:pointer;
+  }
+  select.chip-select:focus{outline:none;border-color:var(--acc);}
+  option{background:var(--bg);color:var(--ink);}
+  .clear-btn{
+    background:transparent;border:none;color:var(--muted);
+    font:600 11px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;
+    cursor:pointer;text-decoration:underline;text-underline-offset:3px;
+    margin-left:auto;
+  }
+  .clear-btn:hover{color:var(--acc);}
+
+  /* RESULTS META */
+  .results-meta{max-width:1300px;margin:24px auto 12px;padding:0 28px;display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between;}
+  .results-meta .count{font-family:"Instrument Serif",serif;font-size:22px;color:var(--ink);}
+  .results-meta .count em{font-style:italic;color:var(--acc);}
+  .results-meta .hint{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+
+  /* GRID */
+  .grid{max-width:1300px;margin:0 auto 80px;padding:0 28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:22px;}
+
+  /* CARD */
+  .card{
+    position:relative;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    box-shadow:var(--shadow);
+    transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    display:flex;flex-direction:column;
+    animation:cardIn .5s ease both;
+  }
+  .card:hover{
+    transform:translateY(-3px);
+    border-color:var(--acc);
+    box-shadow:var(--shadow-hover), 0 0 0 1px var(--acc-soft);
+  }
+  .card.been{background:linear-gradient(180deg, color-mix(in oklab, var(--rating) 5%, var(--surface)) 0%, var(--surface) 60%);}
+  .card.want{border-color:var(--want);}
+
+  /* CARD HERO */
+  .card-hero{
+    position:relative;aspect-ratio:5/3;overflow:hidden;
+    background:linear-gradient(135deg,var(--pa,#3a322b) 0%, var(--pb,#7a6e62) 100%);
+    color:var(--pi,#fff);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .card-hero::before{
+    content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(circle at 25% 20%, rgba(255,255,255,.20), transparent 55%),
+      radial-gradient(circle at 80% 85%, rgba(0,0,0,.40), transparent 60%);
+    pointer-events:none;
+  }
+  .card-hero::after{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    mix-blend-mode:overlay;
+  }
+  .card-hero.has-image{background-size:cover;background-position:center;}
+  .card-hero.has-image::after{background:linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,.55) 100%);opacity:1;mix-blend-mode:normal;background-image:none;}
+  .monogram{
+    font-family:"Instrument Serif",serif;font-weight:400;font-style:italic;
+    font-size:130px;line-height:1;
+    letter-spacing:-.05em;
+    text-shadow:0 2px 0 rgba(0,0,0,.18), 0 32px 70px rgba(0,0,0,.45);
+    opacity:.94;transform:translateY(-6px);
+    user-select:none;
+  }
+  .card-hero.has-image .monogram{display:none;}
+  .hero-tag{
+    position:absolute;top:14px;left:14px;
+    font:600 10px/1 "JetBrains Mono",monospace;letter-spacing:.18em;text-transform:uppercase;
+    padding:6px 10px;border-radius:6px;
+    background:rgba(0,0,0,.42);color:#fff;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  }
+  .hero-rank, .hero-region{
+    position:absolute;top:14px;right:14px;
+    font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;
+    font-size:24px;line-height:1;letter-spacing:-.01em;
+    background:rgba(0,0,0,.42);color:#fff;
+    padding:5px 12px;border-radius:8px;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  }
+  .hero-region{font-family:"JetBrains Mono",monospace;font-style:normal;font-size:10px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;padding:7px 10px;}
+  .hero-rank .hash{font-family:"JetBrains Mono",monospace;font-style:normal;font-size:12px;color:rgba(255,255,255,.7);margin-right:3px;vertical-align:3px;}
+  .hero-new{
+    position:absolute;bottom:14px;left:14px;
+    font:700 10px/1 "JetBrains Mono",monospace;letter-spacing:.18em;text-transform:uppercase;
+    padding:6px 10px;border-radius:6px;
+    background:var(--new);color:#0A1B11;
+  }
+  .hero-halal{
+    position:absolute;bottom:14px;left:14px;
+    font:700 10px/1 "JetBrains Mono",monospace;letter-spacing:.18em;text-transform:uppercase;
+    padding:6px 10px;border-radius:6px;
+    background:rgba(10,8,7,0.72);color:var(--acc-2);
+    backdrop-filter:blur(6px);
+    border:1px solid rgba(52,213,168,0.4);
+  }
+  .hero-halal.full{background:var(--acc);color:#0A0807;border-color:var(--acc);}
+
+  /* CARD BODY */
+  .card-body{padding:20px 22px 18px;display:flex;flex-direction:column;flex:1;background:var(--surface);}
+  .card-name{font-family:"Instrument Serif",serif;font-weight:400;font-size:26px;line-height:1.12;color:var(--ink);letter-spacing:-.01em;margin:0 0 8px;}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+  .badge{font:600 10px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;padding:5px 9px;border-radius:6px;color:var(--ink-2);background:rgba(245,237,223,0.05);border:1px solid var(--line);}
+  .badge.price{color:var(--acc);border-color:rgba(232,169,60,0.30);}
+  body.tab-halal .badge.price{color:var(--acc);border-color:rgba(52,213,168,0.32);}
+  .badge.neighborhood{background:transparent;color:var(--ink-2);}
+
+  .cuisines{margin:2px 0 14px;display:flex;flex-wrap:wrap;gap:5px;}
+  .tag{font:500 11px/1 "Manrope",sans-serif;padding:6px 10px;border-radius:999px;background:var(--acc-soft);color:var(--acc-2);cursor:pointer;border:1px solid transparent;transition:all .15s;}
+  .tag:hover{border-color:var(--acc);color:var(--acc);}
+  .tag.active{background:var(--acc);color:var(--bg);}
+
+  .pullquote, .notes-text{
+    margin:4px 0 14px;
+  }
+  .pullquote{
+    position:relative;
+    font-family:"Instrument Serif",serif;font-style:italic;
+    font-size:17px;line-height:1.45;color:var(--ink-2);
+    padding:8px 0 8px 16px;
+    border-left:2px solid var(--acc);
+  }
+  .pullquote .src{
+    display:block;
+    font-family:"JetBrains Mono",monospace;font-style:normal;
+    font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);font-weight:500;
+    margin-top:8px;
+  }
+  .pullquote .src a{color:var(--muted);border-bottom:1px solid var(--line-2);}
+  .pullquote .src a:hover{color:var(--acc);border-bottom-color:var(--acc);}
+
+  .notes-text{
+    font-family:"Manrope",sans-serif;font-size:14px;line-height:1.55;color:var(--ink-2);
+    display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .notes-text.expanded{-webkit-line-clamp:unset;overflow:visible;}
+  .read-more{background:none;border:none;color:var(--acc);font:600 11px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:0;margin:-6px 0 12px;}
+  .read-more:hover{text-decoration:underline;text-underline-offset:3px;}
+
+  .halal-pill{
+    display:inline-flex;align-items:center;gap:6px;
+    font:600 10px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;
+    padding:6px 10px;border-radius:6px;
+    color:var(--acc-2);background:var(--acc-soft);
+    border:1px solid var(--acc);margin-bottom:10px;align-self:flex-start;
+  }
+  .halal-pill.full{color:var(--bg);background:var(--acc);}
+  .halal-pill.zabiha{color:var(--bg);background:var(--acc-2);border-color:var(--acc-2);}
+  .halal-pill.friendly{color:var(--rating);background:rgba(243,196,76,0.10);border-color:var(--rating);}
+  .halal-pill.aligned{color:var(--ink-2);background:rgba(245,237,223,0.05);border-color:var(--line-2);}
+  .halal-pill.verify{color:var(--want);background:rgba(255,122,92,0.08);border-color:var(--want);}
+  .halal-pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+  .address-row{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--surface-2);border-radius:var(--radius-sm);font-size:13px;color:var(--ink-2);margin-top:auto;border:1px solid var(--line);}
+  .address-row .addr{flex:1;min-width:0;line-height:1.3;}
+  .copy-btn{background:transparent;border:none;color:var(--muted);cursor:pointer;padding:4px;border-radius:6px;display:grid;place-items:center;transition:all .15s;}
+  .copy-btn:hover{color:var(--ink);background:rgba(245,237,223,0.06);}
+  .copy-btn.copied{color:var(--new);}
+
+  .ext-links{display:flex;gap:8px;margin-top:10px;}
+  .ext-link{flex:1;text-align:center;padding:9px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;transition:all .15s;border-bottom:none;}
+  .ext-link:hover{background:var(--acc);color:var(--bg);border-bottom:none;}
+  .ext-link.outline{background:transparent;color:var(--ink-2);border:1px solid var(--line);}
+  .ext-link.outline:hover{background:transparent;color:var(--acc);border-color:var(--acc);border-bottom:1px solid var(--acc);}
+
+  .actions{display:flex;align-items:center;gap:6px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);}
+  .action-btn{background:transparent;border:1px solid var(--line);color:var(--ink-2);padding:7px 10px;border-radius:8px;font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .15s;}
+  .action-btn:hover{border-color:var(--acc);color:var(--acc);}
+  .action-btn.on-want{background:var(--want);color:#1A0F0B;border-color:var(--want);}
+  .action-btn.on-been{background:var(--rating);color:#1A130B;border-color:var(--rating);}
+  .action-btn svg{width:13px;height:13px;}
+
+  .rating{display:inline-flex;gap:1px;margin-left:auto;align-items:center;}
+  .star{background:none;border:none;cursor:pointer;color:rgba(245,237,223,0.16);padding:2px;transition:color .12s, transform .12s;display:grid;place-items:center;}
+  .star:hover{color:var(--rating);transform:scale(1.16);}
+  .star.on{color:var(--rating);}
+
+  /* EMPTY */
+  .empty{grid-column:1 / -1;text-align:center;padding:80px 24px;color:var(--muted);}
+  .empty h3{font-family:"Instrument Serif",serif;font-style:italic;font-size:32px;color:var(--ink);margin:0 0 8px;font-weight:400;}
+
+  /* FOOTER */
+  footer{max-width:1300px;margin:0 auto;padding:36px 28px 72px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;font-family:"JetBrains Mono",monospace;letter-spacing:.06em;}
+  footer .footer-row{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:flex-start;}
+  footer .footer-credit{max-width:680px;}
+  footer .credit-line{font-family:"Instrument Serif",serif;font-style:italic;font-size:28px;line-height:1;letter-spacing:-.01em;color:var(--ink);margin-bottom:10px;text-transform:none;}
+  footer .credit-name{color:var(--acc);text-shadow:0 0 18px var(--acc-glow);font-style:italic;}
+  footer .credit-sub{font-family:"JetBrains Mono",monospace;font-size:11px;line-height:1.6;color:var(--muted);letter-spacing:.06em;}
+  footer .footer-meta{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-2);letter-spacing:.10em;text-transform:uppercase;}
+  footer a{color:var(--ink-2);border-bottom:1px solid var(--line-2);}
+  footer a:hover{color:var(--acc);border-bottom-color:var(--acc);}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font:700 12px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:200;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* MOBILE */
+  @media (max-width:760px){
+    .topbar-inner{padding:12px 16px;flex-wrap:wrap;}
+    .searchbox{order:3;flex-basis:100%;}
+    .searchbox kbd{display:none;}
+    .tabs{padding:24px 16px 0;flex-wrap:wrap;}
+    .tab{font-size:24px;padding:10px 14px 14px;}
+    .tab:first-child{padding-left:0;}
+    .hero{padding:32px 16px 8px;}
+    .filterbar{padding:0 16px;}
+    .filter-row{padding:12px;}
+    .results-meta{padding:0 16px;}
+    .grid{padding:0 16px;gap:16px;grid-template-columns:1fr;}
+    .card-body{padding:16px 18px 16px;}
+    .monogram{font-size:100px;}
+    footer{padding:24px 16px 48px;}
+  }
+
+  @keyframes cardIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+  /* per-tab body styling tweak */
+  body.tab-nyt .brand .logo{background:linear-gradient(135deg,#E8A93C 0%, #8A5A12 100%);}
+  body.tab-halal .brand .logo{background:linear-gradient(135deg,#34D5A8 0%, #117858 100%);}
+</style>
+</head>
+<body class="tab-nyt">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#" id="brand-link" style="border:none">
+      <span class="logo">S</span>
+      <span>
+        <span class="title">Seemab's <em>Tables</em></span>
+        <span class="sub">An NYC dining field guide · by Seemab</span>
+      </span>
+    </a>
+    <div class="searchbox">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search" type="search" placeholder="Search by name, dish, cuisine, neighborhood…" autocomplete="off">
+      <kbd>⌘&nbsp;K</kbd>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="reset-btn" title="Reset filters">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 10 9 10"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="nyt">
+    NYT 100
+    <span class="tab-meta">90 picks · 5 boroughs</span>
+  </button>
+  <button class="tab" data-tab="halal">
+    Halal Guide
+    <span class="tab-meta">185 spots · NYC + LI</span>
+  </button>
+  <div class="tab-indicator" id="tab-indicator"></div>
+</nav>
+
+<!-- NYT HERO + FILTERS + GRID -->
+<section class="tab-panel" id="panel-nyt">
+  <div class="hero">
+    <span class="eyebrow">Seemab's picks · 2026 edition · ranks 11–100</span>
+    <h1>The city's <em>best tables,</em><br>ranked and rated.</h1>
+    <p class="lede">Seemab's working index of New York's most talked about dining rooms, neighborhood institutions, and weird little gems. Mark where you've been, save what's next, rate what you loved.</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="n" id="stat-n-total">90</div><div class="l">Restaurants</div></div>
+      <div class="hero-stat"><div class="n" id="stat-n-cuisines">59</div><div class="l">Cuisines</div></div>
+      <div class="hero-stat"><div class="n" id="stat-n-boroughs">5</div><div class="l">Boroughs</div></div>
+      <div class="hero-stat"><div class="n" id="stat-n-been">0</div><div class="l">You visited</div></div>
+      <div class="hero-stat"><div class="n" id="stat-n-want">0</div><div class="l">On your list</div></div>
+    </div>
+  </div>
+  <section class="filterbar">
+    <div class="filter-row">
+      <div class="filter-group"><span class="filter-label">Borough</span><div id="nyt-borough" class="filter-group"></div></div>
+      <div class="filter-group"><span class="filter-label">Price</span>
+        <button class="chip" data-price="$">$</button>
+        <button class="chip" data-price="$$">$$</button>
+        <button class="chip" data-price="$$$">$$$</button>
+        <button class="chip" data-price="$$$$">$$$$</button>
+      </div>
+      <div class="filter-group"><span class="filter-label">Cuisine</span>
+        <select id="nyt-cuisine" class="chip-select"><option value="">All cuisines</option></select>
+      </div>
+      <div class="filter-group"><span class="filter-label">Status</span>
+        <button class="chip chip-want" data-status="want">★ Want to go</button>
+        <button class="chip chip-been" data-status="been">✓ Visited</button>
+        <button class="chip chip-new" data-status="new">New this year</button>
+      </div>
+      <div class="filter-group"><span class="filter-label">Sort</span>
+        <select id="nyt-sort" class="chip-select">
+          <option value="rank">Critic rank</option>
+          <option value="rating">My rating</option>
+          <option value="name">A → Z</option>
+          <option value="price-asc">Price ↑</option>
+          <option value="price-desc">Price ↓</option>
+        </select>
+      </div>
+      <button class="clear-btn" data-clear="nyt">Clear filters</button>
+    </div>
+  </section>
+  <div class="results-meta"><div class="count" id="nyt-count">Showing <em>90</em> restaurants</div><div class="hint">Tap a cuisine tag · saves automatically</div></div>
+  <main class="grid" id="nyt-grid"></main>
+</section>
+
+<!-- HALAL HERO + FILTERS + GRID -->
+<section class="tab-panel" id="panel-halal" hidden>
+  <div class="hero">
+    <span class="eyebrow">Seemab's halal guide · NYC + Long Island</span>
+    <h1>A <em>halal</em> field guide<br>across the five boroughs.</h1>
+    <p class="lede">Seemab's directory of halal South Asian spots: Pakistani, Indian, Bangladeshi, Afghan, Nepali, Tibetan, Indo-Chinese, Indo-Caribbean. Curry Hill counters, Jackson Heights kebab houses, Parkchester bhortas, Coney Island Avenue nashta, and Hicksville sit-downs. Save your favorites and verify halal at the door when it matters.</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="n" id="stat-h-total">185</div><div class="l">Spots</div></div>
+      <div class="hero-stat"><div class="n" id="stat-h-regions">7</div><div class="l">Regions</div></div>
+      <div class="hero-stat"><div class="n" id="stat-h-tags">19</div><div class="l">Cuisines</div></div>
+      <div class="hero-stat"><div class="n" id="stat-h-been">0</div><div class="l">You visited</div></div>
+      <div class="hero-stat"><div class="n" id="stat-h-want">0</div><div class="l">On your list</div></div>
+    </div>
+  </div>
+  <section class="filterbar">
+    <div class="filter-row">
+      <div class="filter-group"><span class="filter-label">Region</span><div id="halal-region" class="filter-group"></div></div>
+      <div class="filter-group"><span class="filter-label">Price</span>
+        <button class="chip" data-price="$">$</button>
+        <button class="chip" data-price="$$">$$</button>
+        <button class="chip" data-price="$$$">$$$</button>
+        <button class="chip" data-price="$$$$">$$$$</button>
+      </div>
+      <div class="filter-group"><span class="filter-label">Cuisine</span>
+        <select id="halal-cuisine" class="chip-select"><option value="">All cuisines</option></select>
+      </div>
+      <div class="filter-group"><span class="filter-label">Certification</span>
+        <select id="halal-cert" class="chip-select"><option value="">Any</option></select>
+      </div>
+      <div class="filter-group"><span class="filter-label">Status</span>
+        <button class="chip chip-want" data-status="want">★ Want to go</button>
+        <button class="chip chip-been" data-status="been">✓ Visited</button>
+      </div>
+      <div class="filter-group"><span class="filter-label">Sort</span>
+        <select id="halal-sort" class="chip-select">
+          <option value="region">Region grouping</option>
+          <option value="name">A → Z</option>
+          <option value="rating">My rating</option>
+          <option value="price-asc">Price ↑</option>
+          <option value="price-desc">Price ↓</option>
+        </select>
+      </div>
+      <button class="clear-btn" data-clear="halal">Clear filters</button>
+    </div>
+  </section>
+  <div class="results-meta"><div class="count" id="halal-count">Showing <em>185</em> spots</div><div class="hint">Verify halal at the door · saves automatically</div></div>
+  <main class="grid" id="halal-grid"></main>
+</section>
+
+<footer>
+  <div class="footer-row">
+    <div class="footer-credit">
+      <div class="credit-line">Built by <span class="credit-name">Seemab</span></div>
+      <div class="credit-sub">A personal dining field guide for New York City. NYT data indexed from the 2026 NYT Best Restaurants in NYC list (ranks 11–100). Halal directory compiled from community sources: Zabihah, Eater, The Infatuation, Newsday, Yelp.</div>
+    </div>
+    <div class="footer-meta">© <span id="year"></span> Seemab · <a href="#" id="export-link">Export my list</a></div>
+  </div>
+</footer>
+
+<div class="toast" id="toast">Saved</div>
+
+<script id="palettes" type="application/json">{"east-asia":{"a":"#7a1f1f","b":"#c83c2e","ink":"#fff3e6","tag":"East Asia"},"south-asia":{"a":"#6f2400","b":"#e89121","ink":"#fff1d6","tag":"South Asia"},"se-asia":{"a":"#1f513b","b":"#5fa874","ink":"#f4ffe9","tag":"Southeast Asia"},"italy":{"a":"#3a5d1e","b":"#bda141","ink":"#fffae3","tag":"Italy"},"france":{"a":"#3a2153","b":"#9c6cb1","ink":"#f8eeff","tag":"France"},"americas":{"a":"#a13302","b":"#f0a05c","ink":"#fff2e4","tag":"Americas"},"midnaf":{"a":"#7a3a07","b":"#d49a4a","ink":"#fff3df","tag":"Mid East / N. Africa"},"africa":{"a":"#5a1e1e","b":"#c46a3a","ink":"#fff0e2","tag":"Africa"},"iberia":{"a":"#5a1126","b":"#c3324a","ink":"#ffe2e9","tag":"Iberia"},"newam":{"a":"#1c2a3a","b":"#3e6391","ink":"#e9f1ff","tag":"New American"},"sea":{"a":"#0f3b4a","b":"#3aa39e","ink":"#e3fbfa","tag":"Coast"},"diner":{"a":"#603c1a","b":"#c89559","ink":"#fff3df","tag":"Comfort"},"balkans":{"a":"#243a5a","b":"#5e88b0","ink":"#eaf2ff","tag":"Balkans / E. Europe"},"default":{"a":"#3a322b","b":"#7a6e62","ink":"#fff","tag":"Restaurant"},"central-asia":{"a":"#3d2a14","b":"#a37039","ink":"#fff3d8","tag":"Central Asia"},"bangla":{"a":"#1a3d22","b":"#6fa364","ink":"#f1ffe5","tag":"Bangladesh"}}</script>
+<script id="nyt-data" type="application/json">[{"rank":11,"slug":"sushi-sho","name":"Sushi Sho","cuisine":"Sushi Omakase, Tasting","price":"$$$$","borough":"Manhattan","address":"3 East 41st Street, Midtown","website":"","is_new":false,"teaser":"Is it meticulousness, fixation or simply paying attention to the world in all its...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#sushi-sho","palette":"east-asia","monogram":"SS","image":""},{"rank":12,"slug":"tatiana-by-kwame-onwuachi","name":"Tatiana by Kwame Onwuachi","cuisine":"New American, Caribbean, Creole, African","price":"$$$$","borough":"Manhattan","address":"10 Lincoln Center Plaza, Upper West Side","website":"https://www.tatiananyc.com/","is_new":false,"teaser":"When Tatiana opened at Lincoln Center in 2022, Kwame Onwuachi took us on a...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#tatiana-by-kwame-onwuachi","palette":"newam","monogram":"TB","image":""},{"rank":13,"slug":"via-carota","name":"Via Carota","cuisine":"Italian","price":"$$$","borough":"Manhattan","address":"51 Grove Street, West Village","website":"http://viacarota.com/","is_new":false,"teaser":"To dine at this West Village trattoria is to live in a fantasy New...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#via-carota","palette":"italy","monogram":"VC","image":""},{"rank":14,"slug":"kono","name":"Kono","cuisine":"Japanese, Tasting","price":"$$$$","borough":"Manhattan","address":"46 Bowery, Chinatown","website":"https://www.yakitorikono.com/","is_new":false,"teaser":"Fire in darkness","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#kono","palette":"east-asia","monogram":"K","image":""},{"rank":15,"slug":"claud","name":"Claud","cuisine":"New American, French","price":"$$$","borough":"Manhattan","address":"90 East 10th Street, East Village","website":"https://www.claudnyc.com/","is_new":false,"teaser":"It’s a relief to walk into a restaurant not knowing what you’re in the...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#claud","palette":"newam","monogram":"C","image":""},{"rank":16,"slug":"aska","name":"Aska","cuisine":"Scandinavian, Tasting","price":"$$$$","borough":"Brooklyn","address":"47 South Fifth Street, Williamsburg","website":"http://askanyc.com/","is_new":false,"teaser":"Is this the most goth restaurant in New York?","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#aska","palette":"balkans","monogram":"A","image":""},{"rank":17,"slug":"abuqir","name":"AbuQir","cuisine":"Seafood, Egyptian, Middle Eastern","price":"$$","borough":"Queens","address":"24-19 Steinway Street, Astoria","website":"http://instagram.com/abuqir/","is_new":false,"teaser":"Fish gleam under ice","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#abuqir","palette":"sea","monogram":"A","image":""},{"rank":18,"slug":"smithereens","name":"Smithereens","cuisine":"New American","price":"$$$","borough":"Manhattan","address":"414 East Ninth Street, East Village","website":"https://www.smithereensnyc.com/","is_new":true,"teaser":"Everything is intentional at this broody half-underground restaurant: the descent into darkness, the sense...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#smithereens","palette":"newam","monogram":"S","image":""},{"rank":19,"slug":"khao-kang","name":"Khao Kang","cuisine":"Thai","price":"$","borough":"Queens","address":"76-20 Woodside Avenue, Elmhurst","website":"https://khao-kang.goto-restaurants.com/","is_new":true,"teaser":"How can this Elmhurst steam-table joint outrank neighboring restaurants with food made to order?","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#khao-kang","palette":"se-asia","monogram":"KK","image":""},{"rank":20,"slug":"the-four-horsemen","name":"The Four Horsemen","cuisine":"New American","price":"$$","borough":"Brooklyn","address":"295 Grand Street, Williamsburg","website":"https://www.fourhorsemenbk.com/","is_new":false,"teaser":"The room is a squeeze, the wait soul-crushing (unless you’re fortunate enough to snag...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#the-four-horsemen","palette":"newam","monogram":"FH","image":""},{"rank":21,"slug":"le-bernardin","name":"Le Bernardin","cuisine":"French, Seafood, Tasting","price":"$$$$","borough":"Manhattan","address":"155 West 51st Street, Midtown","website":"https://www.le-bernardin.com/","is_new":false,"teaser":"The tables are so far apart, they could be islands in a darkly romantic...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#le-bernardin","palette":"france","monogram":"LB","image":""},{"rank":22,"slug":"warung-selasa-at-indo-java","name":"Warung Selasa at Indo Java","cuisine":"Indonesian","price":"$","borough":"Queens","address":"85-12 Queens Boulevard, No. 1, Elmhurst","website":"https://www.instagram.com/warungselasa/","is_new":true,"teaser":"This should be the toughest reservation in town, because the chef Anastasia Dewi Tjahjadi...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#warung-selasa-at-indo-java","palette":"se-asia","monogram":"WS","image":""},{"rank":23,"slug":"tone-cafe","name":"Toné Cafe","cuisine":"Georgian","price":"$$","borough":"Brooklyn","address":"265 Neptune Avenue, Brighton Beach","website":"https://www.tone-cafe.com/","is_new":true,"teaser":"The lemonade is green with tarragon, the food full of marigold, summer savory and...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#tone-cafe","palette":"balkans","monogram":"TC","image":""},{"rank":24,"slug":"kappo-sono","name":"Kappo Sono","cuisine":"Japanese, Kaiseki, Tasting","price":"$$$$","borough":"Manhattan","address":"135 West 42nd Street, Midtown","website":"https://www.kapposono.com/","is_new":false,"teaser":"If all dining out is an act of trust, kappo is the most intimate","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#kappo-sono","palette":"east-asia","monogram":"KS","image":""},{"rank":25,"slug":"levant","name":"Levant","cuisine":"Middle Eastern","price":"$$","borough":"Queens","address":"25-64 Steinway Street, Astoria","website":"https://levantnyc.com/","is_new":false,"teaser":"This Little Egypt storefront has the lean efficiency of a pizzeria but the heightened...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#levant","palette":"midnaf","monogram":"L","image":""},{"rank":26,"slug":"m","name":"M a m","cuisine":"Vietnamese","price":"$","borough":"Manhattan","address":"70 Forsyth Street, Lower East Side","website":"https://www.instagram.com/mam.nyc/?hl=en","is_new":false,"teaser":"Some nights the crowd heaves outside Mắm and the feeling is catch as catch...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#m","palette":"se-asia","monogram":"MM","image":""},{"rank":27,"slug":"sofreh","name":"Sofreh","cuisine":"Iranian, Middle Eastern","price":"$$$","borough":"Brooklyn","address":"75 St. Marks Avenue, Prospect Heights","website":"https://www.sofrehnyc.com/","is_new":false,"teaser":"The dining room is raffishly cosmopolitan, all whitewashed brick, exposed beams and buffed concrete","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#sofreh","palette":"midnaf","monogram":"S","image":""},{"rank":28,"slug":"keens","name":"Keens Steakhouse","cuisine":"Steakhouse","price":"$$$","borough":"Manhattan","address":"72 West 36th Street, Midtown","website":"https://www.keens.com/","is_new":false,"teaser":"The warren of dark-paneled rooms, the bow-tied waiters who point out the mouse hidden...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#keens","palette":"newam","monogram":"KS","image":""},{"rank":29,"slug":"chambers","name":"Chambers","cuisine":"New American","price":"$$$","borough":"Manhattan","address":"94 Chambers Street No. 1, TriBeCa","website":"https://chambers.nyc/","is_new":false,"teaser":"“We break bread,” the menu begins","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#chambers","palette":"newam","monogram":"C","image":""},{"rank":30,"slug":"sunns","name":"Sunn’s","cuisine":"Korean","price":"$$","borough":"Manhattan","address":"139 Division Street, Chinatown","website":"https://sunnsnyc.com/","is_new":true,"teaser":"At traditional Korean restaurants in the United States, you typically don’t order banchan, the...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#sunns","palette":"east-asia","monogram":"SS","image":""},{"rank":31,"slug":"yemenat","name":"Yemenat","cuisine":"Yemeni, Middle Eastern","price":"$$","borough":"Brooklyn","address":"7721 Fifth Avenue, Bay Ridge","website":"https://www.yemenat.rest/","is_new":true,"teaser":"Run by three Yemeni immigrants who were driven from their homeland by civil war,...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#yemenat","palette":"midnaf","monogram":"Y","image":""},{"rank":32,"slug":"the-bar-room-at-the-modern","name":"The Bar Room at the Modern","cuisine":"New American","price":"$$$","borough":"Manhattan","address":"9 West 53rd Street, Midtown","website":"https://www.themodernnyc.com/","is_new":true,"teaser":"This is my Goldilocks restaurant, fancy but not too fancy, with black leather chairs...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#the-bar-room-at-the-modern","palette":"newam","monogram":"BR","image":""},{"rank":33,"slug":"banh-anh-em","name":"Bánh Anh Em","cuisine":"Vietnamese","price":"$","borough":"Manhattan","address":"99 Third Avenue, East Village","website":"https://www.banhanhem.com/","is_new":true,"teaser":"This no-reservations Vietnamese restaurant near Union Square can feel frantic, everyone wanting everything at...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#banh-anh-em","palette":"se-asia","monogram":"BA","image":""},{"rank":34,"slug":"estela","name":"Estela","cuisine":"New American","price":"$$$","borough":"Manhattan","address":"47 East Houston Street, NoLIta","website":"http://estelanyc.com/","is_new":false,"teaser":"More than a decade on, you can still sense the rebel beneath the polish","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#estela","palette":"newam","monogram":"E","image":""},{"rank":35,"slug":"penny","name":"Penny","cuisine":"Seafood, French","price":"$$$","borough":"Manhattan","address":"90 East 10th Street, East Village","website":"https://www.penny-nyc.com/","is_new":false,"teaser":"The formula is simple","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#penny","palette":"sea","monogram":"P","image":""},{"rank":36,"slug":"lilia","name":"Lilia","cuisine":"Italian","price":"$$$","borough":"Brooklyn","address":"567 Union Avenue, Williamsburg","website":"https://www.lilianewyork.com/","is_new":false,"teaser":"Yes, we are gathered here to praise the pasta","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#lilia","palette":"italy","monogram":"L","image":""},{"rank":37,"slug":"corima","name":"Corima","cuisine":"Mexican","price":"$$$","borough":"Manhattan","address":"3 Allen Street, Chinatown","website":"https://www.corimanyc.com/","is_new":true,"teaser":"In a former bus depot turned dark, jubilant den, Fidel Caballero blisters tortillas on...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#corima","palette":"americas","monogram":"C","image":""},{"rank":38,"slug":"zaab-zaab","name":"Zaab Zaab","cuisine":"Thai","price":"$$","borough":"Queens, Manhattan, Brooklyn","address":"76-04 Woodside Avenue (and two others), Elmhurst","website":"https://www.instagram.com/zaabzaabnyc/","is_new":false,"teaser":"Everything at this Elmhurst flamepot is punched up, texture and flavor alike, from sighing-soft...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#zaab-zaab","palette":"se-asia","monogram":"ZZ","image":""},{"rank":39,"slug":"golden-diner","name":"Golden Diner","cuisine":"Asian American, Diner","price":"$","borough":"Manhattan","address":"123 Madison Street, Chinatown","website":"https://www.goldendinerny.com/","is_new":false,"teaser":"This latter-day diner is true to the genre, down to its Formica, chrome and...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#golden-diner","palette":"east-asia","monogram":"GD","image":""},{"rank":40,"slug":"casa-mono-and-bar-jamon","name":"Casa Mono and Bar Jamón","cuisine":"Spanish","price":"$$","borough":"Manhattan","address":"52 Irving Place, Union Square","website":"https://www.casamononyc.com/","is_new":false,"teaser":"If you tend to resist small plates and uphold the tyranny of the main...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#casa-mono-and-bar-jamon","palette":"iberia","monogram":"CM","image":""},{"rank":41,"slug":"jungsik","name":"Jungsik","cuisine":"Korean, Tasting","price":"$$$$","borough":"Manhattan","address":"2 Harrison Street, TriBeCa","website":"https://www.jungsik.com/","is_new":false,"teaser":"It’s startling to remember that only 15 years ago, Korean food was still mostly...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#jungsik","palette":"east-asia","monogram":"J","image":""},{"rank":42,"slug":"ajo-y-oregano","name":"Ajo y Oregano","cuisine":"Dominican, Caribbean","price":"$$","borough":"The Bronx","address":"1556 White Plains Road (and one other), Parkchester","website":"https://ajoyoregano.com/","is_new":true,"teaser":"This may be the city’s most ebullient dining room, with pink shutters on palm-green...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#ajo-y-oregano","palette":"americas","monogram":"AY","image":""},{"rank":43,"slug":"saga","name":"Saga","cuisine":"New American, Tasting","price":"$$$$","borough":"Manhattan","address":"70 Pine Street, Financial District","website":"https://www.saga-nyc.com/","is_new":true,"teaser":"It’s a dizzying rise, the elevator swift, 63 floors achieved with barely a shudder...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#saga","palette":"newam","monogram":"S","image":""},{"rank":44,"slug":"carnitas-ramirez","name":"Carnitas Ramirez","cuisine":"Mexican","price":"$","borough":"Manhattan","address":"210 East Third Street, East Village","website":"https://www.carnitasramirez.com/menu-explained","is_new":false,"teaser":"This carnivore’s sanctum offers an education in offal, mapping the pig from trompa (snout)...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#carnitas-ramirez","palette":"americas","monogram":"CR","image":""},{"rank":45,"slug":"szechuan-mountain-house","name":"Szechuan Mountain House","cuisine":"Chinese, Sichuan","price":"$$$","borough":"Queens","address":"39-16 Prince Street (and two others), Flushing","website":"http://szechuanmountainhouse.com/","is_new":false,"teaser":"The chiles are red as blood and dealt out by the fistful, along with...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#szechuan-mountain-house","palette":"east-asia","monogram":"SM","image":""},{"rank":46,"slug":"yoon-haeundae-galbi","name":"Yoon Haeundae Galbi","cuisine":"Korean","price":"$$$","borough":"Manhattan","address":"8 West 36th Street, Koreatown","website":"http://yoon-nyc.com/","is_new":false,"teaser":"The short rib is the headline here, its sinews slashed in long angled cuts...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#yoon-haeundae-galbi","palette":"east-asia","monogram":"YH","image":""},{"rank":47,"slug":"superiority-burger","name":"Superiority Burger","cuisine":"Diner, Vegetarian","price":"$$","borough":"Manhattan","address":"119 Avenue A, East Village","website":"http://superiorityburger.com/","is_new":false,"teaser":"This heroically eccentric diner draws no distinction between vegetarianism and hedonism","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#superiority-burger","palette":"diner","monogram":"SB","image":""},{"rank":48,"slug":"abcv","name":"ABCV","cuisine":"Vegetarian","price":"$$","borough":"Manhattan","address":"38 East 19th Street, Flatiron","website":"https://www.jean-georges.com/restaurants/united-states/new-york/abcv","is_new":false,"teaser":"I wish my mind were as calm and open as this pristine white dining...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#abcv","palette":"newam","monogram":"A","image":""},{"rank":49,"slug":"taste-good","name":"Taste Good","cuisine":"Malaysian","price":"$","borough":"Queens","address":"82-18 45th Avenue, Elmhurst","website":"https://www.instagram.com/tastegoodmalaysiancuisine","is_new":true,"teaser":"Prepare for sensory overload at this clattery Malaysian spot with loud lighting and photos...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#taste-good","palette":"se-asia","monogram":"TG","image":""},{"rank":50,"slug":"king","name":"King","cuisine":"Mediterranean","price":"$$$","borough":"Manhattan","address":"18 King Street, South Village","website":"https://kingrestaurant.nyc/","is_new":false,"teaser":"At night, this restaurant at the western edge of SoHo takes on an amber...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#king","palette":"midnaf","monogram":"K","image":""},{"rank":51,"slug":"cho-dang-gol","name":"Cho Dang Gol","cuisine":"Korean","price":"$$","borough":"Manhattan","address":"55 West 35th Street, Midtown","website":"https://chodanggolnyc.com/","is_new":false,"teaser":"Every table gets a free dish of tofu made that morning, buttery curds of...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#cho-dang-gol","palette":"east-asia","monogram":"CD","image":""},{"rank":52,"slug":"thai-diner","name":"Thai Diner","cuisine":"Thai","price":"$$","borough":"Manhattan","address":"186 Mott Street, NoLIta","website":"https://www.thaidiner.com/","is_new":false,"teaser":"A celebration of kitsch, decked out in rattan screens, woven bamboo and woods as...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#thai-diner","palette":"se-asia","monogram":"TD","image":""},{"rank":53,"slug":"romans","name":"Roman’s","cuisine":"Italian","price":"$$","borough":"Brooklyn","address":"243 DeKalb Avenue, Fort Greene","website":"https://www.romansnyc.com/","is_new":true,"teaser":"The setting is a Brooklyn dream of bare wood tables with a touch of...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#romans","palette":"italy","monogram":"RS","image":""},{"rank":54,"slug":"has-snack-bar","name":"Ha’s Snack Bar","cuisine":"French, Vietnamese, Wine Bar","price":"$$$","borough":"Manhattan","address":"297 Broome Street, Lower East Side","website":"https://www.instagram.com/has_dac_biet/?hl=en","is_new":false,"teaser":"Snack and bar are exactly what you get at this charmingly inchoate spot on...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#has-snack-bar","palette":"france","monogram":"HS","image":""},{"rank":55,"slug":"dukagjini-burek","name":"Dukagjini Burek","cuisine":"Albanian","price":"$","borough":"The Bronx","address":"758 Lydig Avenue, Pelham Parkway","website":"https://dukagjiniburek.com/","is_new":true,"teaser":"A portrait of Mother Teresa is given pride of place on the wall at...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#dukagjini-burek","palette":"balkans","monogram":"DB","image":""},{"rank":56,"slug":"daniel","name":"Daniel","cuisine":"French, Tasting","price":"$$$$","borough":"Manhattan","address":"60 East 65th Street, Upper East Side","website":"https://www.danielnyc.com/","is_new":false,"teaser":"A revamp five years ago transformed the entrance into a red-carpet walkway — an...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#daniel","palette":"france","monogram":"D","image":""},{"rank":57,"slug":"eyval","name":"Eyval","cuisine":"Iranian, Middle Eastern","price":"$$","borough":"Brooklyn","address":"25 Bogart Street, Bushwick","website":"http://eyvalnyc.com/","is_new":false,"teaser":"“Come meet me in my dreams” is one of the winking phrases written in...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#eyval","palette":"midnaf","monogram":"E","image":""},{"rank":58,"slug":"hellbender","name":"Hellbender","cuisine":"Mexican","price":"$$","borough":"Queens","address":"68-22 Forest Avenue, Ridgewood","website":"https://www.hellbendernyc.com/","is_new":false,"teaser":"The neon-hued jaguar on the wall sets the tone","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#hellbender","palette":"americas","monogram":"H","image":""},{"rank":59,"slug":"lungi","name":"Lungi","cuisine":"Sri Lankan","price":"$$","borough":"Manhattan","address":"1136 First Avenue, Upper East Side","website":"https://lungirestaurant.com/","is_new":true,"teaser":"Upper East Siders, your neighborhood can finally claim a restaurant that knows its way...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#lungi","palette":"south-asia","monogram":"L","image":""},{"rank":60,"slug":"saranrom","name":"Saranrom Thai","cuisine":"Thai","price":"$$","borough":"Queens","address":"81-10 Broadway, Elmhurst","website":"https://saranromthai.dine.online/","is_new":true,"teaser":"Within half a mile of the Buddhathai Thavornwanaram temple in Elmhurst, you will find...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#saranrom","palette":"se-asia","monogram":"ST","image":""},{"rank":61,"slug":"taiwanese-gourmet","name":"Taiwanese Gourmet","cuisine":"Taiwanese","price":"$","borough":"Queens","address":"84-02 Broadway, Elmhurst","website":"https://www.instagram.com/taiwanesespecialties/","is_new":false,"teaser":"The aunties who sternly monitor the tables here will take and deliver your order,...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#taiwanese-gourmet","palette":"east-asia","monogram":"TG","image":""},{"rank":62,"slug":"amdo-momo","name":"Amdo Momo","cuisine":"Tibetan","price":"$","borough":"Queens","address":"Corner of 37th Road and 74th Street, Jackson Heights","website":"https://www.ngatso.com/amdo-momo-1","is_new":true,"teaser":"To do just one thing, and do it brilliantly: Is that not a destiny...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#amdo-momo","palette":"east-asia","monogram":"AM","image":""},{"rank":63,"slug":"rezdora","name":"Rezdôra","cuisine":"Italian","price":"$$$","borough":"Manhattan","address":"27 East 20th Street, Flatiron","website":"https://www.rezdora.nyc/","is_new":false,"teaser":"At this brick-walled Flatiron osteria, pasta is all","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#rezdora","palette":"italy","monogram":"R","image":""},{"rank":64,"slug":"txikito","name":"Txikito","cuisine":"Basque, Spanish","price":"$$","borough":"Manhattan","address":"240 Ninth Avenue, Chelsea","website":"https://www.txikitonyc.com/","is_new":false,"teaser":"Thou shalt know a culture by its snacks, and the ones at this insouciant...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#txikito","palette":"iberia","monogram":"T","image":""},{"rank":65,"slug":"laghman-express","name":"Laghman Express","cuisine":"Uyghur","price":"$","borough":"Brooklyn","address":"6201 20th Avenue (and one other), Mapleton","website":"http://laghmanexpress.com/","is_new":false,"teaser":"At the Mapleton original, the setup is quick-serve, all paper and plastic; at the...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#laghman-express","palette":"east-asia","monogram":"LE","image":""},{"rank":66,"slug":"dhamaka","name":"Dhamaka","cuisine":"Indian","price":"$$$","borough":"Manhattan","address":"119 Delancey Street, Lower East Side","website":"https://www.dhamaka.nyc/","is_new":false,"teaser":"Unapologetic Foods is both name and mantra of the restaurant group behind this brash...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#dhamaka","palette":"south-asia","monogram":"D","image":""},{"rank":67,"slug":"nepali-bhanchha-ghar","name":"Nepali Bhanchha Ghar","cuisine":"Nepalese","price":"$$","borough":"Queens","address":"74-15 Roosevelt Avenue, Jackson Heights","website":"https://www.bhanchhagharny.com/","is_new":true,"teaser":"The momos at this Nepali hangout are imposing and as wrinkly as shar-peis","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#nepali-bhanchha-ghar","palette":"south-asia","monogram":"NB","image":""},{"rank":68,"slug":"renees-kitchenette-and-grill","name":"Renee’s Kitchenette and Grill","cuisine":"Filipino","price":"$$","borough":"Queens","address":"69-14 Roosevelt Avenue, Woodside","website":"https://www.reneeskitchenette.com/","is_new":true,"teaser":"This is one of the longest-standing Filipino restaurants in Little Manila, opened in 1992...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#renees-kitchenette-and-grill","palette":"se-asia","monogram":"RS","image":""},{"rank":69,"slug":"shukette","name":"Shukette","cuisine":"Middle Eastern","price":"$$","borough":"Manhattan","address":"230 Ninth Avenue, Chelsea","website":"https://www.instagram.com/shukettenyc/?hl=en","is_new":false,"teaser":"Sitting down to a meal at Shukette is like Dorothy arriving in Oz in...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#shukette","palette":"midnaf","monogram":"S","image":""},{"rank":70,"slug":"taco-mix","name":"Taco Mix","cuisine":"Mexican","price":"$","borough":"Manhattan, the Bronx","address":"234 East 116th Street (and two others), Harlem","website":"https://tacomix.com/","is_new":true,"teaser":"The tacos brim over at this longstanding Harlem spot, a treasury of meats, among...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#taco-mix","palette":"americas","monogram":"TM","image":""},{"rank":71,"slug":"lolas","name":"Lola’s","cuisine":"Asian, Southern","price":"$$$","borough":"Manhattan","address":"2 West 28th Street, NoMad","website":"https://www.lolasnyc.com/","is_new":false,"teaser":"The chef Suzanne Cupps understands vegetables down to their crannies and knobby souls, and...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#lolas","palette":"east-asia","monogram":"LS","image":""},{"rank":72,"slug":"kingston-tropical","name":"Kingston Tropical","cuisine":"Jamaican, Caribbean","price":"$","borough":"The Bronx","address":"4000 White Plains Road, Wakefield","website":"","is_new":true,"teaser":"Since 1970, this takeout spot has been obliging Wakefield with Jamaican patties done by...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#kingston-tropical","palette":"americas","monogram":"KT","image":""},{"rank":73,"slug":"hop-lee","name":"Hop Lee","cuisine":"Chinese","price":"$$","borough":"Manhattan","address":"16 Mott Street, Chinatown","website":"http://hopleenyc.com/","is_new":false,"teaser":"This is old-school, lazy-susan Chinese, since 1975, with ladlings of complimentary soybean soup to...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#hop-lee","palette":"east-asia","monogram":"HL","image":""},{"rank":74,"slug":"birria-landia","name":"Birria-Landia","cuisine":"Mexican","price":"$","borough":"Queens, Brooklyn, Manhattan, the Bronx","address":"77-99 Roosevelt Avenue (and three others), Jackson Heights","website":"https://birrialandia.com/","is_new":false,"teaser":"The Moreno brothers, who grew up in Puebla, Mexico, did not invent birria or...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#birria-landia","palette":"americas","monogram":"BL","image":""},{"rank":75,"slug":"maison-passerelle","name":"Maison Passerelle","cuisine":"French, Caribbean, Tasting","price":"$$$$","borough":"Manhattan","address":"1 Wall Street, Financial District","website":"https://maisonpasserellenyc.com/","is_new":true,"teaser":"There’s a subversive edge to this otherwise blithe simulacrum of a French salon inside...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#maison-passerelle","palette":"france","monogram":"MP","image":""},{"rank":76,"slug":"lei","name":"Lei","cuisine":"Chinese","price":"$$$","borough":"Manhattan","address":"15-17 Doyers Street, Chinatown","website":"https://www.leiwine.nyc/","is_new":true,"teaser":"This beguiling wine bar on one of the original streets of Chinatown is a...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#lei","palette":"east-asia","monogram":"L","image":""},{"rank":77,"slug":"cocina-consuelo","name":"Cocina Consuelo","cuisine":"Mexican","price":"$$","borough":"Manhattan","address":"130 Hamilton Place, Harlem","website":"https://www.cocinaconsuelonyc.com/","is_new":false,"teaser":"You could call the dining room cozy or a touch too tight, but either...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#cocina-consuelo","palette":"americas","monogram":"CC","image":""},{"rank":78,"slug":"dar-lbahja","name":"Dar Lbahja","cuisine":"Moroccan","price":"$","borough":"Queens","address":"47-12 30th Avenue, Astoria","website":"https://www.instagram.com/dar_lbahja_nyc/","is_new":true,"teaser":"The Arabic name means “house of happiness,” and at this modest Astoria storefront, the...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#dar-lbahja","palette":"midnaf","monogram":"DL","image":""},{"rank":79,"slug":"kisa","name":"Kisa","cuisine":"Korean","price":"$$","borough":"Manhattan","address":"205 Allen Street, Lower East Side","website":"https://www.kisaus.com/","is_new":false,"teaser":"At this gleefully un-sleek restaurant styled as a Korean blue-collar cabby spot, the menu...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#kisa","palette":"east-asia","monogram":"K","image":""},{"rank":80,"slug":"asian-bowl","name":"Asian Bowl","cuisine":"Burmese","price":"$$","borough":"Queens","address":"101-11 Queens Boulevard, Forest Hills","website":"http://www.asianbowlqueens.com/","is_new":true,"teaser":"Forgive the name, inherited from a previous tenant","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#asian-bowl","palette":"se-asia","monogram":"AB","image":""},{"rank":81,"slug":"shaw-naes-house","name":"Shaw-naé’s House","cuisine":"Soul Food","price":"$$","borough":"Staten Island","address":"381 Van Duzer Street, Stapleton Heights","website":"https://www.instagram.com/shawnaeshouse/?hl=en","is_new":false,"teaser":"The meal hasn’t truly begun until Shaw-naé Dixon herself emerges from the kitchen to...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#shaw-naes-house","palette":"diner","monogram":"SN","image":""},{"rank":82,"slug":"una-pizza-napoletana","name":"Una Pizza Napoletana","cuisine":"Pizza","price":"$$","borough":"Manhattan","address":"175 Orchard Street, Lower East Side","website":"https://unapizza.com/","is_new":false,"teaser":"You will not remember the appetizers","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#una-pizza-napoletana","palette":"italy","monogram":"UP","image":""},{"rank":83,"slug":"white-bear","name":"White Bear","cuisine":"Chinese","price":"$","borough":"Queens","address":"135-02 Roosevelt Avenue, Flushing","website":"","is_new":false,"teaser":"We are spoiled for choice in this town","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#white-bear","palette":"east-asia","monogram":"WB","image":""},{"rank":84,"slug":"ci-siamo","name":"Ci Siamo","cuisine":"Italian","price":"$$$","borough":"Manhattan","address":"440 West 33rd Street Suite #100, Chelsea","website":"https://www.cisiamonyc.com/","is_new":false,"teaser":"The chef Hillary Sterling’s cooking is too good for this restaurant’s uneasily generic address,...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#ci-siamo","palette":"italy","monogram":"CS","image":""},{"rank":85,"slug":"uncle-rays-chicken-rice","name":"Uncle Ray’s Chicken Rice","cuisine":"Chinese, Singaporean","price":"$","borough":"Manhattan","address":"790 Ninth Avenue, Midtown West","website":"https://www.instagram.com/unclerayschickenrice/","is_new":true,"teaser":"Brook no pretenders","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#uncle-rays-chicken-rice","palette":"east-asia","monogram":"UR","image":""},{"rank":86,"slug":"okiboru-house-of-tsukemen","name":"Okiboru House of Tsukemen","cuisine":"Japanese","price":"$","borough":"Manhattan","address":"117 Orchard Street, Lower East Side","website":"https://okiboru.com/new-york","is_new":false,"teaser":"It can feel a bit lonely at this noodle spot where you wave your...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#okiboru-house-of-tsukemen","palette":"east-asia","monogram":"OH","image":""},{"rank":87,"slug":"cuchifritos","name":"188 Bakery Cuchifritos","cuisine":"Puerto Rican, Dominican","price":"$","borough":"The Bronx","address":"158 East 188th Street, Fordham Heights","website":"http://facebook.com/188cuchifritos","is_new":false,"teaser":"Frying is an art, perhaps plied nowhere with such efficiency and aplomb as at...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#cuchifritos","palette":"americas","monogram":"BC","image":""},{"rank":88,"slug":"trinciti-roti-shop","name":"Trinciti Roti Shop","cuisine":"Trinidadian and Tobagonian","price":"$","borough":"Queens","address":"111-03 Lefferts Boulevard, South Ozone Park","website":"https://www.instagram.com/trinciti_ny/","is_new":false,"teaser":"The wait for the A train to Ozone Park can stretch as long as...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#trinciti-roti-shop","palette":"americas","monogram":"TR","image":""},{"rank":89,"slug":"ho-foods","name":"Ho Foods","cuisine":"Taiwanese","price":"$","borough":"Manhattan","address":"110 East Seventh Street, East Village","website":"https://www.hofoodsnyc.com/","is_new":false,"teaser":"This tiny Taiwanese storefront has taken over the equally tiny storefront next door, so...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#ho-foods","palette":"east-asia","monogram":"HF","image":""},{"rank":90,"slug":"tamales-lupita","name":"Tamales Lupita","cuisine":"Mexican","price":"$$","borough":"Manhattan","address":"154 East 112th Street, Harlem","website":"https://www.instagram.com/tamaleslupita/","is_new":true,"teaser":"Brush up your Spanish and come early to this slot of a shop before...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#tamales-lupita","palette":"americas","monogram":"TL","image":""},{"rank":91,"slug":"cas-west-indian-and-american-restaurant","name":"Cas West Indian & American Restaurant","cuisine":"Jamaican, Caribbean","price":"$","borough":"Brooklyn","address":"135 Kingston Avenue, Crown Heights","website":"https://www.instagram.com/casjamaicanrestaurant/","is_new":true,"teaser":"This bare-bones Jamaican spot has loaves of Golden Krust on the shelf and freshly...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#cas-west-indian-and-american-restaurant","palette":"americas","monogram":"CW","image":""},{"rank":92,"slug":"barney-greengrass","name":"Barney Greengrass","cuisine":"Deli, Appetizing, Breakfast","price":"$$","borough":"Manhattan","address":"541 Amsterdam Avenue, Upper West Side","website":"http://barneygreengrass.com/","is_new":false,"teaser":"The sturgeon is an armored beast of a fish that has abided on this...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#barney-greengrass","palette":"diner","monogram":"BG","image":""},{"rank":93,"slug":"lakruwana","name":"Lakruwana","cuisine":"Sri Lankan","price":"$","borough":"Staten Island","address":"668 Bay Street, Stapleton Heights","website":"http://lakruwanarestaurant.com/","is_new":false,"teaser":"Step through the beaten brass doors, enthrone yourself in a theatrically tall chair of...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#lakruwana","palette":"south-asia","monogram":"L","image":""},{"rank":94,"slug":"accra-express","name":"Accra Express","cuisine":"West African, Ghanaian","price":"$","borough":"Manhattan, the Bronx","address":"63 East 125th Street (and one other), Harlem","website":"https://accraexpressny.com/","is_new":false,"teaser":"“Jollof Rice Champions” reads the trophy up front at this no-frills steam-table joint","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#accra-express","palette":"africa","monogram":"AE","image":""},{"rank":95,"slug":"aanda-bake-and-doubles","name":"A&A Bake and Doubles","cuisine":"Trinidadian and Tobagonian","price":"$","borough":"Brooklyn","address":"1337 Fulton Street, Bedford-Stuyvesant","website":"https://aabakedoublesandroti.shop/","is_new":false,"teaser":"For $2.50 each, doubles just as you want them: baras fluffy and channa chickpeas...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#aanda-bake-and-doubles","palette":"americas","monogram":"BA","image":""},{"rank":96,"slug":"cka-ka-qellu","name":"Çka Ka Qëllu","cuisine":"Albanian","price":"$$","borough":"The Bronx, Manhattan","address":"2321 Hughes Avenue (and one other), Belmont","website":"https://ckakaqellu.com/","is_new":false,"teaser":"Gray stone, wooden beams, iron tools","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#cka-ka-qellu","palette":"balkans","monogram":"ÇK","image":""},{"rank":97,"slug":"temple-canteen","name":"Temple Canteen","cuisine":"Indian","price":"$","borough":"Queens","address":"143-09 Holly Avenue, Flushing","website":"http://canteen.nyganeshtemple.org/","is_new":false,"teaser":"Divinity above, earthly pleasures below","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#temple-canteen","palette":"south-asia","monogram":"TC","image":""},{"rank":98,"slug":"randazzos-clam-bar","name":"Randazzo’s Clam Bar","cuisine":"Italian American, Seafood","price":"$$","borough":"Brooklyn","address":"2017 Emmons Avenue, Sheepshead Bay","website":"https://randazzosclambar.nyc/","is_new":false,"teaser":"The water glimmers across the street","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#randazzos-clam-bar","palette":"italy","monogram":"RS","image":""},{"rank":99,"slug":"chalupas-poblanas-el-tlecuile","name":"Chalupas Poblanas El Tlecuile","cuisine":"Mexican","price":"$","borough":"Queens","address":"Corner of 97th Street and 37th Avenue, Corona","website":"https://www.instagram.com/chalupaspoblanaseltlecuile/","is_new":true,"teaser":"Weekend nights, Cleotilde Juárez Ramírez commands this patch of sidewalk, wielding a comal the...","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#chalupas-poblanas-el-tlecuile","palette":"americas","monogram":"CP","image":""},{"rank":100,"slug":"kabab-king","name":"Kabab King","cuisine":"Pakistani, Indian","price":"$","borough":"Queens","address":"73-01 37th Road, Jackson Heights","website":"https://kababking.com/","is_new":true,"teaser":"In 2019, I interviewed a young rapper known as Mr","review_url":"https://www.nytimes.com/interactive/2026/dining/best-nyc-restaurants.html#kabab-king","palette":"south-asia","monogram":"KK","image":""}]</script>
+<script id="halal-data" type="application/json">[{"name":"Bengal Tiger","slug":"bengal-tiger-manhattan","region":"Manhattan","neighborhood":"Curry Hill / Murray Hill / Kips Bay","address":"58 W 56th St, Midtown West","cuisine_desc":"North Indian, casual upscale","tags":["Fine Dining","Indian"],"price":"$$","halal":"Community sourced","notes":"","palette":"newam","monogram":"BT"},{"name":"Bhatti Indian Grill","slug":"bhatti-indian-grill-manhattan","region":"Manhattan","neighborhood":"Curry Hill / Murray Hill / Kips Bay","address":"100 Lexington Ave (at 28th St)","cuisine_desc":"North Indian, modern kebab focused","tags":["Indian","Tandoor / BBQ"],"price":"$$","halal":"Community sourced","notes":"Highlighted by The Infatuation and Hungry Onion regulars for tandoor kebabs, more than 20 skewered varieties. Halal meat throughout. Good for groups.","palette":"south-asia","monogram":"BI"},{"name":"Bukhara Grill","slug":"bukhara-grill-manhattan","region":"Manhattan","neighborhood":"Curry Hill / Murray Hill / Kips Bay","address":"120 E 39th St (and 217 E 49th St / Small Plates location at 30 W 30th St)","cuisine_desc":"North Indian, kebab and tandoor focus","tags":["Indian","Tandoor / BBQ"],"price":"$$$","halal":"Zabiha certified","notes":"Halal confirmed via Zabihah. Known for Dal Bukhara, tandoori kebabs, lunch buffet. Major NYC catering operation.","palette":"south-asia","monogram":"BG"},{"name":"Chote Nawab / Sahib","slug":"chote-nawab-sahib-manhattan","region":"Manhattan","neighborhood":"Curry Hill / Murray Hill / Kips Bay","address":"Lexington Ave near 28th St (Chote Nawab) and a more upscale Curry Hill sibling Sahib","cuisine_desc":"North Indian / Awadhi / Kashmiri","tags":["Indian"],"price":"$$$","halal":"Community sourced","notes":"Sahib is the elevated newer concept exploring regional Indian specialties. Halal meat. Good ambience for a sit-down dinner.","palette":"south-asia","monogram":"CN"},{"name":"Curry in a Hurry","slug":"curry-in-a-hurry-manhattan","region":"Manhattan","neighborhood":"Curry Hill / Murray Hill / Kips Bay","address":"119 Lexington Ave","cuisine_desc":"Pakistani and North Indian cafeteria style","tags":["Cafe / Chai","Indian","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"diner","monogram":"CI"},{"name":"Dhaba Indian Cuisine","slug":"dhaba-indian-cuisine-manhattan","region":"Manhattan","neighborhood":"Curry Hill / Murray Hill / Kips Bay","address":"108 Lexington Ave","cuisine_desc":"North Indian / Punjabi","tags":["Indian","Pakistani"],"price":"$$","halal":"Community sourced","notes":"One of the long-running Curry Hill staples.","palette":"south-asia","monogram":"DI"},{"name":"Haandi","slug":"haandi-manhattan","region":"Manhattan","neighborhood":"Curry Hill / Murray Hill / Kips Bay","address":"113 Lexington Ave (between 27th and 28th)","cuisine_desc":"Pakistani and Indian, counter style with table seating","tags":["Biryani","Halwa Puri / Nashta","Indian","Late Night / 24h","Pakistani","Tandoor / BBQ"],"price":"$","halal":"Community sourced","notes":"Cab-driver favorite called out by The Infatuation as the kind of no-frills counter-service spot the city is built on. Open until 1 a.m. daily, full halal menu. Signature: Mixed-meat combination platter around $11, tandoori chicken when available, nihari, biryani, lamb karahi, halwa puri on weekends, haleem. Known for late-night Pakistani dining in Manhattan.","palette":"south-asia","monogram":"H"},{"name":"Hyderabadi Zaiqa (Curry Hill location)","slug":"hyderabadi-zaiqa-curry-hill-location-manhattan","region":"Manhattan","neighborhood":"Curry Hill / Murray Hill / Kips Bay","address":"184 Lexington Ave (also at 785 9th Ave in Hell's Kitchen and 366 W 52nd St)","cuisine_desc":"Hyderabadi Indian, biryani specialist","tags":["Biryani","Fine Dining","Halwa Puri / Nashta","Indian","Indo-Chinese"],"price":"$$","halal":"100% halal","notes":"100% halal. Featured in the Michelin Guide, on the NYT Top 100 Restaurants list, Eater \"Best $20 Spent\" award, an Infatuation favorite. Roughly 15 biryani varieties including goat dum biryani, Chicken 65 biryani, gongura, avakaya. Also haleem, Chettinad chicken, Indo-Chinese, North Indian curries. Featured by NYC Mayor-elect Zohran Mamdani as a favorite spot.","palette":"south-asia","monogram":"HZ"},{"name":"Masala King / Mughlai Indian Cuisine","slug":"masala-king-mughlai-indian-cuisine-manhattan","region":"Manhattan","neighborhood":"Curry Hill / Murray Hill / Kips Bay","address":"Multiple addresses on Lexington Ave in Curry Hill","cuisine_desc":"North Indian / Mughlai","tags":["Indian"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"MK"},{"name":"Adda","slug":"adda-manhattan","region":"Manhattan","neighborhood":"East Village / Lower East Side / NoHo / Chelsea","address":"107 1st Ave (Manhattan reopening from the original Long Island City location)","cuisine_desc":"Regional Indian home cooking, halal meat","tags":["Biryani","Fine Dining","Indian"],"price":"$$$","halal":"Community sourced","notes":"The flagship from Roni Mazumdar and Chef Chintan Pandya, the team behind Dhamaka and Semma. Goat dum biryani, butter chicken, lamb parcha, junglee maas. Frequently topping Infatuation and Eater best-of lists. Reservations recommended.","palette":"south-asia","monogram":"A"},{"name":"Dhamaka","slug":"dhamaka-manhattan","region":"Manhattan","neighborhood":"East Village / Lower East Side / NoHo / Chelsea","address":"Essex Market area, 119 Delancey St","cuisine_desc":"Unapologetic regional Indian, halal meat","tags":["Biryani","Indian"],"price":"$$$$","halal":"Community sourced","notes":"One of the most acclaimed Indian restaurants in NYC. Goat neck biryani, gurda kapoora (kidney and testicle pao), regional specialties. NYT, Eater, Infatuation top-tier accolades.","palette":"south-asia","monogram":"D"},{"name":"Ishq","slug":"ishq-manhattan","region":"Manhattan","neighborhood":"East Village / Lower East Side / NoHo / Chelsea","address":"202 Avenue A, East Village","cuisine_desc":"Modern regional Indian, halal certified","tags":["Biryani","Fine Dining","Indian","Sweets / Bakery"],"price":"$$$$","halal":"Halal certified","notes":"Michelin Guide Bib Gourmand. Jalebi chaat, butter chicken, lamb shank biryani. Chef Vamshi Adi (ex-Junoon, Baar Baar).","palette":"south-asia","monogram":"I"},{"name":"Kebabishq","slug":"kebabishq-manhattan","region":"Manhattan","neighborhood":"East Village / Lower East Side / NoHo / Chelsea","address":"128 2nd Ave, East Village","cuisine_desc":"Indian halal kebab fast casual","tags":["Biryani","Indian","Late Night / 24h","Sweets / Bakery","Tandoor / BBQ"],"price":"$","halal":"100% halal","notes":"From the Ishq team. 100% halal. Paratha rolls (chicken, lamb, shrimp, paneer, soy), pulao bowls, loaded fries, kebabs marinated 24 hours. Dahi puri, falooda, kulfi.","palette":"south-asia","monogram":"K"},{"name":"Khyber Pass Afghani Restaurant","slug":"khyber-pass-afghani-restaurant-manhattan","region":"Manhattan","neighborhood":"East Village / Lower East Side / NoHo / Chelsea","address":"34 St Marks Pl, East Village","cuisine_desc":"Afghan halal, BYOB with hookah lounge","tags":["Afghan"],"price":"$$","halal":"Community sourced","notes":"","palette":"central-asia","monogram":"KP"},{"name":"Kolachi","slug":"kolachi-manhattan","region":"Manhattan","neighborhood":"East Village / Lower East Side / NoHo / Chelsea","address":"130 1st Ave, East Village","cuisine_desc":"Pakistani / Karachi street food, halal","tags":["Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"K"},{"name":"Masalawala & Sons","slug":"masalawala-sons-manhattan","region":"Manhattan","neighborhood":"East Village / Lower East Side / NoHo / Chelsea","address":"175 Rivington St on the LES (the Manhattan branch)","cuisine_desc":"Bengali / West Bengal regional, halal meat","tags":["Bangladeshi","Indian"],"price":"$$$","halal":"Community sourced","notes":"(Park Slope sibling listed separately)","palette":"bangla","monogram":"MS"},{"name":"Nishaan","slug":"nishaan-manhattan","region":"Manhattan","neighborhood":"East Village / Lower East Side / NoHo / Chelsea","address":"East Village","cuisine_desc":"Pakistani fast food fusion, halal. Famous for the Pakistani chopped cheese. Budget. Infatuation noted.","tags":["Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"N"},{"name":"Pak Punjab Deli & Grocery","slug":"pak-punjab-deli-grocery-manhattan","region":"Manhattan","neighborhood":"East Village / Lower East Side / NoHo / Chelsea","address":"40 E 3rd St","cuisine_desc":"Pakistani vegetarian and small meat menu, halal-aligned","tags":["Pakistani","Vegetarian"],"price":"$","halal":"Halal aligned","notes":"","palette":"south-asia","monogram":"PP"},{"name":"Punjabi Grocery & Deli (Punjabi Deli NYC)","slug":"punjabi-grocery-deli-punjabi-deli-nyc-manhattan","region":"Manhattan","neighborhood":"East Village / Lower East Side / NoHo / Chelsea","address":"114 E 1st St (originally on Houston, now relocated nearby)","cuisine_desc":"Vegetarian Indian/Punjabi, Sikh-run; widely used by halal seekers since the menu is vegetarian.","tags":["Cafe / Chai","Indian","Pakistani","Vegetarian"],"price":"$","halal":"Community sourced","notes":"An NYC institution. Samosa chaat, chana masala, saag, aloo tikki, fresh chai. Award-winning cab driver dhaba.","palette":"diner","monogram":"PG"},{"name":"Saar Indian Bistro","slug":"saar-indian-bistro-manhattan","region":"Manhattan","neighborhood":"East Village / Lower East Side / NoHo / Chelsea","address":"East Village/NoMad","cuisine_desc":"Modern Indian halal. Mid-range. Cited on Flames Indian Aroma halal lists.","tags":["Indian"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"SI"},{"name":"Sona / Passerine / Bungalow / Ambassadors Clubhouse","slug":"sona-passerine-bungalow-ambassadors-clubhouse-manhattan","region":"Manhattan","neighborhood":"East Village / Lower East Side / NoHo / Chelsea","address":"Various locations in Flatiron, NoMad, West Village","cuisine_desc":"","tags":["South Asian"],"price":"$$$$","halal":"100% halal","notes":"","palette":"south-asia","monogram":"SP"},{"name":"BK Jani (The Hugh)","slug":"bk-jani-the-hugh-manhattan","region":"Manhattan","neighborhood":"Lower Manhattan / Financial District / Midtown East","address":"601 Lexington Ave inside The Hugh hotel food hall","cuisine_desc":"Pakistani halal burgers, lamb chops, paratha rolls. Budget to mid-range. The Manhattan outpost of the Brooklyn institution.","tags":["Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"BJ"},{"name":"Chandni NY","slug":"chandni-ny-manhattan","region":"Manhattan","neighborhood":"Lower Manhattan / Financial District / Midtown East","address":"Originally Manhattan, with newer Elmont location (see Long Island)","cuisine_desc":"Pakistani / Indian desi halal","tags":["Indian","Pakistani"],"price":"","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"CN"},{"name":"Chandra Indian Cuisine","slug":"chandra-indian-cuisine-manhattan","region":"Manhattan","neighborhood":"Lower Manhattan / Financial District / Midtown East","address":"717 Lexington Ave","cuisine_desc":"Indian halal, casual. Mid-range.","tags":["Indian"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"CI"},{"name":"53rd & 6th Halal Cart (\"New York's Best Halal Food\")","slug":"53rd-6th-halal-cart-new-yorks-best-halal-food-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"SW corner of 53rd St and 6th Ave","cuisine_desc":"American halal cart","tags":["Halal Cart"],"price":"$","halal":"Community sourced","notes":"","palette":"midnaf","monogram":"RT"},{"name":"Annapurna Bhavan","slug":"annapurna-bhavan-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"W 46th St (Theater District)","cuisine_desc":"Vegetarian South Indian, kosher certified but widely used by halal seekers given vegetarian status. Included for completeness; meat halal seekers would skip.","tags":["Indian","Vegetarian"],"price":"","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"AB"},{"name":"Biryani Cart","slug":"biryani-cart-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"W 46th St and 6th Ave","cuisine_desc":"Indian / Bangladeshi halal street food","tags":["Bangladeshi","Indian"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"BC"},{"name":"Bombay Grill House","slug":"bombay-grill-house-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"1131 6th Ave","cuisine_desc":"North Indian halal","tags":["Indian"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"BG"},{"name":"Carnegie John's","slug":"carnegie-johns-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"W 56th St at 7th Ave","cuisine_desc":"Mediterranean / South Asian halal cart","tags":["Halal Cart","Mediterranean"],"price":"$","halal":"Community sourced","notes":"","palette":"midnaf","monogram":"CJ"},{"name":"Curry King","slug":"curry-king-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"W 72nd St / Upper West Side","cuisine_desc":"Pakistani and Indian takeout counter","tags":["Indian","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"CK"},{"name":"Gazab","slug":"gazab-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"Midtown","cuisine_desc":"Indian halal small plates / cocktails. Mid to upscale. Halal meat per owner.","tags":["Fine Dining","Indian"],"price":"$$$$","halal":"Community sourced","notes":"","palette":"newam","monogram":"G"},{"name":"Hyderabadi Zaiqa (Hell's Kitchen)","slug":"hyderabadi-zaiqa-hells-kitchen-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"785 9th Ave and 366 W 52nd St","cuisine_desc":"","tags":["South Asian"],"price":"","halal":"Community sourced","notes":"See full description above. The original location.","palette":"south-asia","monogram":"HZ"},{"name":"India at Times Square","slug":"india-at-times-square-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"W 47th St","cuisine_desc":"North Indian halal","tags":["Indian"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"IA"},{"name":"Kabab Express","slug":"kabab-express-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"SE corner W 55th St and 6th Ave","cuisine_desc":"Afghan-leaning halal cart, also Indian items","tags":["Afghan","Halal Cart","Indian"],"price":"$","halal":"Community sourced","notes":"","palette":"central-asia","monogram":"KE"},{"name":"Lasani Grill","slug":"lasani-grill-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"W 46th St (Times Square area)","cuisine_desc":"Pakistani, Indian, Middle Eastern halal cafe","tags":["Cafe / Chai","Indian","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"diner","monogram":"LG"},{"name":"My Biryani","slug":"my-biryani-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"W 46th St","cuisine_desc":"Indian halal biryani specialist","tags":["Biryani","Indian"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"MB"},{"name":"Mysttik Masaala / Indian Tasty Halal Food","slug":"mysttik-masaala-indian-tasty-halal-food-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"Various Midtown locations","cuisine_desc":"Indian halal cart, vegetarian friendly","tags":["Halal Cart","Indian","Vegetarian"],"price":"$","halal":"Community sourced","notes":"","palette":"midnaf","monogram":"MM"},{"name":"Patiala Indian Grill","slug":"patiala-indian-grill-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"371 W 34th St and 240 W 35th St (Penn Station/Garment District)","cuisine_desc":"North and South Indian, full bar at the 35th St location","tags":["Indian","Tandoor / BBQ"],"price":"$$$","halal":"Community sourced","notes":"and **Patiala Indian Grill & Bar**","palette":"south-asia","monogram":"PI"},{"name":"Royal Grill Halal Food","slug":"royal-grill-halal-food-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"W 44th St and 6th Ave","cuisine_desc":"Pakistani / Mediterranean halal cart","tags":["Halal Cart","Mediterranean","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"midnaf","monogram":"RG"},{"name":"Sammy's Halal","slug":"sammys-halal-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"Originally at 73rd & Broadway, Jackson Heights (see Queens), with East Village (Broadway & E 4th St) and West Village locations","cuisine_desc":"Bangladeshi halal cart, Pakistani-Indian influenced","tags":["Bangladeshi","Halal Cart","Indian","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"SS"},{"name":"The Halal Guys (Original Cart)","slug":"the-halal-guys-original-cart-manhattan","region":"Manhattan","neighborhood":"Midtown / Hell's Kitchen / Theater District","address":"SE corner of W 53rd St and 6th Ave (with a second sister cart on the SW corner labeled \"New York's Best Halal Food\")","cuisine_desc":"American halal / Egyptian-influenced (broader Middle Eastern crossover but a staple of the NYC halal South Asian-adjacent street scene)","tags":["Halal Cart","Mediterranean"],"price":"$","halal":"Community sourced","notes":"Iconic chicken and gyro over rice with white sauce. Wikipedia, Eater, Time Out, NY Times all document it. The benchmark NYC halal cart since 1990.","palette":"midnaf","monogram":"HG"},{"name":"Afghan Kebab House II","slug":"afghan-kebab-house-ii-manhattan","region":"Manhattan","neighborhood":"Upper West Side / Upper East Side","address":"Lenox Hill (1345 2nd Ave)","cuisine_desc":"Afghan halal, BYOB","tags":["Afghan"],"price":"$$","halal":"Community sourced","notes":"","palette":"central-asia","monogram":"AK"},{"name":"Bhaijaan NYC","slug":"bhaijaan-nyc-manhattan","region":"Manhattan","neighborhood":"Upper West Side / Upper East Side","address":"(note: primary Long Island location is in Hicksville)","cuisine_desc":"","tags":["South Asian"],"price":"","halal":"Community sourced","notes":"Manhattan satellites have appeared; check current locations.","palette":"south-asia","monogram":"BN"},{"name":"Clove (Cloves Indian Cuisine)","slug":"clove-cloves-indian-cuisine-manhattan","region":"Manhattan","neighborhood":"Upper West Side / Upper East Side","address":"Upper West Side","cuisine_desc":"North Indian halal","tags":["Indian"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"CC"},{"name":"Lungi","slug":"lungi-manhattan","region":"Manhattan","neighborhood":"Upper West Side / Upper East Side","address":"Upper East Side","cuisine_desc":"Coastal Indian and Sri Lankan, halal meat. Mid-range. Masala dosa, lamprais, mutton stew. A favorite for South Indian halal options uptown.","tags":["Indian","Sri Lankan"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"L"},{"name":"Adda (original LIC location)","slug":"adda-original-lic-location-queens","region":"Queens","neighborhood":"Astoria / Long Island City","address":"31-31 Thomson Ave, Long Island City (now relocated to Manhattan; check current operating status)","cuisine_desc":"Halal Indian regional home cooking. Mid-range. Infatuation 8+ rating. The original incubator of Mazumdar and Pandya.","tags":["Indian"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"AO"},{"name":"Boishakhi Restaurant (Astoria branch)","slug":"boishakhi-restaurant-astoria-branch-queens","region":"Queens","neighborhood":"Astoria / Long Island City","address":"","cuisine_desc":"Bangladeshi halal steam table style. Budget.","tags":["Bangladeshi"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"BR"},{"name":"First Cup Cafe","slug":"first-cup-cafe-queens","region":"Queens","neighborhood":"Astoria / Long Island City","address":"29-01 36th Ave, LIC","cuisine_desc":"Bangladeshi halal cafe. Budget. Halal cha, weekend biryani and haleem specials.","tags":["Bangladeshi","Biryani","Cafe / Chai","Halwa Puri / Nashta"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"FC"},{"name":"Karachi Kabab Boiz (LIC Cart)","slug":"karachi-kabab-boiz-lic-cart-queens","region":"Queens","neighborhood":"Astoria / Long Island City","address":"28-43 Jackson Ave and roving around LIC, Astoria, Greenpoint","cuisine_desc":"Pakistani halal kebab rolls. Budget.","tags":["Pakistani","Tandoor / BBQ"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"KK"},{"name":"Little Flower Cafe","slug":"little-flower-cafe-queens","region":"Queens","neighborhood":"Astoria / Long Island City","address":"Astoria, from the Sami's team","cuisine_desc":"Afghan-influenced halal all-day cafe. Halal bacon BEC, pistachio firni doughnut, gochujang chicken sandwich.","tags":["Afghan","Cafe / Chai"],"price":"","halal":"Community sourced","notes":"","palette":"central-asia","monogram":"LF"},{"name":"PYO Chai","slug":"pyo-chai-queens","region":"Queens","neighborhood":"Astoria / Long Island City","address":"28-23 Steinway St, Astoria/LIC","cuisine_desc":"Halal South Asian cafe. Budget. Bubble tea, halal momos, chai.","tags":["Cafe / Chai","Tibetan"],"price":"$","halal":"Community sourced","notes":"","palette":"diner","monogram":"PC"},{"name":"Sami's Kebab House","slug":"samis-kebab-house-queens","region":"Queens","neighborhood":"Astoria / Long Island City","address":"35-57 Crescent St, Astoria (plus a 47-38 Vernon Blvd location in LIC)","cuisine_desc":"Afghan halal certified per Zabihah; BYOB","tags":["Afghan"],"price":"$$","halal":"Zabiha certified","notes":"","palette":"central-asia","monogram":"SS"},{"name":"Hyderabadi Zaiqa-style biryani specialists","slug":"hyderabadi-zaiqa-style-biryani-specialists-queens","region":"Queens","neighborhood":"Flushing / Forest Hills / Rego Park","address":"","cuisine_desc":"Several smaller Hyderabadi biryani shops in Briarwood and Forest Hills serve halal goat dum biryani.","tags":["Biryani","Indian"],"price":"","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"HZ"},{"name":"Kabul Kabab House","slug":"kabul-kabab-house-queens","region":"Queens","neighborhood":"Flushing / Forest Hills / Rego Park","address":"42-51 Main St, Flushing","cuisine_desc":"Afghan halal","tags":["Afghan"],"price":"$$","halal":"Community sourced","notes":"","palette":"central-asia","monogram":"KK"},{"name":"Karahi Pakistani Indian","slug":"karahi-pakistani-indian-queens","region":"Queens","neighborhood":"Flushing / Forest Hills / Rego Park","address":"","cuisine_desc":"Forest Hills area, Pakistani halal mid-range.","tags":["Pakistani"],"price":"$$","halal":"Community sourced","notes":"(and similar)","palette":"south-asia","monogram":"KP"},{"name":"Sammy's Halal (Forest Hills outpost)","slug":"sammys-halal-forest-hills-outpost-queens","region":"Queens","neighborhood":"Flushing / Forest Hills / Rego Park","address":"","cuisine_desc":"Bangladeshi-Pakistani halal cart presence near Continental Ave.","tags":["Bangladeshi","Halal Cart","Pakistani"],"price":"","halal":"Community sourced","notes":"","palette":"bangla","monogram":"SS"},{"name":"Abdullah Sweets","slug":"abdullah-sweets-queens","region":"Queens","neighborhood":"Jackson Heights","address":"Jackson Heights","cuisine_desc":"Bangladeshi halal sweets and bakery.","tags":["Bangladeshi","Sweets / Bakery"],"price":"","halal":"Community sourced","notes":"","palette":"bangla","monogram":"AS"},{"name":"Al Naimat","slug":"al-naimat-queens","region":"Queens","neighborhood":"Jackson Heights","address":"37th Rd","cuisine_desc":"Pakistani halal sweets and cafe","tags":["Cafe / Chai","Pakistani","Sweets / Bakery"],"price":"$","halal":"Community sourced","notes":"","palette":"diner","monogram":"AN"},{"name":"Angel Indian Restaurant","slug":"angel-indian-restaurant-queens","region":"Queens","neighborhood":"Jackson Heights","address":"37th Ave, Jackson Heights","cuisine_desc":"","tags":["Fine Dining","Tandoor / BBQ"],"price":"$$$$","halal":"100% halal","notes":"Mid-range to upscale. Michelin Bib Gourmand. Featured in The New Yorker, Eater NY, Conde Nast Traveller. 100% halal. Tandoori chicken, lamb curry, dahi batata puri, lassuni gobi. Full bar, reservations recommended.","palette":"newam","monogram":"AI"},{"name":"BK Jani (Jackson Heights)","slug":"bk-jani-jackson-heights-queens","region":"Queens","neighborhood":"Jackson Heights","address":"75th St near 37th Ave (verify current Queens outpost)","cuisine_desc":"Pakistani halal burgers and BBQ (main locations in Williamsburg, Downtown Brooklyn, Manhattan)","tags":["Pakistani","Tandoor / BBQ"],"price":"","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"BJ"},{"name":"Boishakhi Restaurant","slug":"boishakhi-restaurant-queens","region":"Queens","neighborhood":"Jackson Heights","address":"75-09 Broadway, Jackson Heights (also Astoria branch)","cuisine_desc":"Bangladeshi halal","tags":["Bangladeshi"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"BR"},{"name":"Dera Restaurant","slug":"dera-restaurant-queens","region":"Queens","neighborhood":"Jackson Heights","address":"72-09 Broadway, Jackson Heights","cuisine_desc":"Pakistani / Indian / Bangladeshi / Nepali halal, operating since 1971","tags":["Bangladeshi","Indian","Nepali","Pakistani"],"price":"$","halal":"100% halal","notes":"","palette":"bangla","monogram":"DR"},{"name":"Dhaka Garden / Sagar Restaurant","slug":"dhaka-garden-sagar-restaurant-queens","region":"Queens","neighborhood":"Jackson Heights","address":"","cuisine_desc":"Bangladeshi halal sit-downs in Jackson Heights serving full meals, biryani, fish curries.","tags":["Bangladeshi","Biryani"],"price":"","halal":"Community sourced","notes":"","palette":"bangla","monogram":"DG"},{"name":"Fuska House","slug":"fuska-house-queens","region":"Queens","neighborhood":"Jackson Heights","address":"Jackson Heights","cuisine_desc":"Bangladeshi halal street snacks including fuchka and chotpoti.","tags":["Bangladeshi"],"price":"","halal":"Community sourced","notes":"","palette":"bangla","monogram":"FH"},{"name":"Himalayan Yak","slug":"himalayan-yak-queens","region":"Queens","neighborhood":"Jackson Heights","address":"72-20 Roosevelt Ave","cuisine_desc":"Nepali / Tibetan / Bhutanese halal-aligned. Mid-range. Ema datshi cheese-rice dish, butter tea.","tags":["Nepali","Tibetan"],"price":"$$","halal":"Halal aligned","notes":"","palette":"central-asia","monogram":"HY"},{"name":"Ittadi Garden & Grill","slug":"ittadi-garden-grill-queens","region":"Queens","neighborhood":"Jackson Heights","address":"73-07 37th Rd, Jackson Heights","cuisine_desc":"Bangladeshi halal","tags":["Bangladeshi"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"IG"},{"name":"Jhal NYC","slug":"jhal-nyc-queens","region":"Queens","neighborhood":"Jackson Heights","address":"","cuisine_desc":"Bangladeshi halal street food","tags":["Bangladeshi","Halal Cart"],"price":"$","halal":"Community sourced","notes":"Cart and pop-ups in Queens and Brooklyn","palette":"bangla","monogram":"JN"},{"name":"Kabab King","slug":"kabab-king-queens","region":"Queens","neighborhood":"Jackson Heights","address":"73-01 37th Rd","cuisine_desc":"Pakistani / Indian / Bangladeshi / Afghan / Indo-Chinese halal","tags":["Afghan","Bangladeshi","Indian","Indo-Chinese","Pakistani"],"price":"$","halal":"Zabiha certified","notes":"","palette":"central-asia","monogram":"KK"},{"name":"Kababish","slug":"kababish-queens","region":"Queens","neighborhood":"Jackson Heights","address":"70-64 Broadway, Jackson Heights","cuisine_desc":"Pakistani halal kebab specialist","tags":["Pakistani","Tandoor / BBQ"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"K"},{"name":"Karachi Kabab Boiz (KKB) Storefront","slug":"karachi-kabab-boiz-kkb-storefront-queens","region":"Queens","neighborhood":"Jackson Heights","address":"72-08 Broadway, Jackson Heights (plus an LIC cart and Astoria roving cart)","cuisine_desc":"Pakistani halal Karachi-style street food","tags":["Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"KK"},{"name":"Kothha Grill and Kabab","slug":"kothha-grill-and-kabab-queens","region":"Queens","neighborhood":"Jackson Heights","address":"","cuisine_desc":"Bangladeshi halal. Budget to mid-range.","tags":["Bangladeshi"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"KG"},{"name":"Laliguras Bistro","slug":"laliguras-bistro-queens","region":"Queens","neighborhood":"Jackson Heights","address":"","cuisine_desc":"Nepali halal-aligned dining in Jackson Heights.","tags":["Nepali"],"price":"","halal":"Halal aligned","notes":"","palette":"central-asia","monogram":"LB"},{"name":"Merit Kabab Palace","slug":"merit-kabab-palace-queens","region":"Queens","neighborhood":"Jackson Heights","address":"","cuisine_desc":"Bangladeshi halal kebab spot in Jackson Heights. Budget.","tags":["Bangladeshi","Tandoor / BBQ"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"MK"},{"name":"Phayul","slug":"phayul-queens","region":"Queens","neighborhood":"Jackson Heights","address":"74-06 37th Rd","cuisine_desc":"Tibetan halal-aligned. Budget. The Infatuation favorite for momos and tingmo.","tags":["Tibetan"],"price":"$","halal":"Halal aligned","notes":"(Tibetan, halal-aligned momo specialist)","palette":"central-asia","monogram":"P"},{"name":"Premium Sweets & Restaurant","slug":"premium-sweets-restaurant-queens","region":"Queens","neighborhood":"Jackson Heights","address":"37-14 73rd St, Jackson Heights","cuisine_desc":"Bangladeshi halal sweets and restaurant","tags":["Bangladeshi","Sweets / Bakery"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"PS"},{"name":"Red Chilli","slug":"red-chilli-queens","region":"Queens","neighborhood":"Jackson Heights","address":"Jackson Heights (37th Ave area)","cuisine_desc":"Indian / Bangladeshi halal","tags":["Bangladeshi","Indian"],"price":"$$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"RC"},{"name":"Rizq","slug":"rizq-queens","region":"Queens","neighborhood":"Jackson Heights","address":"Jackson Heights","cuisine_desc":"Pakistani halal, modern casual. Budget to mid-range.","tags":["Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"R"},{"name":"Sagar Chinese (Jackson Heights)","slug":"sagar-chinese-jackson-heights-queens","region":"Queens","neighborhood":"Jackson Heights","address":"74-19 37th Ave","cuisine_desc":"Bangladeshi-Chinese (Indo-Chinese) halal","tags":["Bangladeshi","Indo-Chinese"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"SC"},{"name":"Sammy's Halal Food (original cart)","slug":"sammys-halal-food-original-cart-queens","region":"Queens","neighborhood":"Jackson Heights","address":"73rd St and Broadway, Jackson Heights","cuisine_desc":"Bangladeshi-Pakistani halal cart","tags":["Bangladeshi","Halal Cart","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"SS"},{"name":"Shahi Darbar","slug":"shahi-darbar-queens","region":"Queens","neighborhood":"Jackson Heights","address":"72-24 Broadway, Jackson Heights","cuisine_desc":"Mughlai Indo-Persian halal","tags":["Indian"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"SD"},{"name":"Sunshine Restaurant","slug":"sunshine-restaurant-queens","region":"Queens","neighborhood":"Jackson Heights","address":"71-20 Roosevelt Ave (Jackson Heights area) and Hicksville","cuisine_desc":"Pakistani and Indian zabiha halal","tags":["Indian","Pakistani"],"price":"$$","halal":"Zabiha certified","notes":"","palette":"south-asia","monogram":"SR"},{"name":"Tong","slug":"tong-queens","region":"Queens","neighborhood":"Jackson Heights","address":"37-08 73rd St (cart and small storefront) with locations in Jamaica and the Bronx","cuisine_desc":"Bangladeshi halal street food","tags":["Bangladeshi"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"T"},{"name":"Khans Halal Grill","slug":"khans-halal-grill-queens","region":"Queens","neighborhood":"Jamaica / Hillside Avenue / South Queens","address":"135-15 Rockaway Blvd, Ozone Park","cuisine_desc":"Pakistani / Indian halal. Budget.","tags":["Indian","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"KH"},{"name":"Mannan Supermarket (with hot food counter)","slug":"mannan-supermarket-with-hot-food-counter-queens","region":"Queens","neighborhood":"Jamaica / Hillside Avenue / South Queens","address":"Jamaica","cuisine_desc":"Bangladeshi halal grocery and frozen prepared foods.","tags":["Bangladeshi"],"price":"","halal":"Community sourced","notes":"","palette":"bangla","monogram":"MS"},{"name":"Premium Sweets - Dal & Chal (Jamaica)","slug":"premium-sweets-dal-chal-jamaica-queens","region":"Queens","neighborhood":"Jamaica / Hillside Avenue / South Queens","address":"172-17 Hillside Ave (also at 16803 Hillside Ave)","cuisine_desc":"Bangladeshi halal restaurant and sweets","tags":["Bangladeshi","Sweets / Bakery"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"PS"},{"name":"Royal Kabab & Grill (Ozone Park)","slug":"royal-kabab-grill-ozone-park-queens","region":"Queens","neighborhood":"Jamaica / Hillside Avenue / South Queens","address":"","cuisine_desc":"Pakistani halal, mid-range. Recommended by GimmeHalal as a no-nonsense halal Pakistani spot in Ozone Park.","tags":["Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"RK"},{"name":"Sagar Restaurant (Jamaica)","slug":"sagar-restaurant-jamaica-queens","region":"Queens","neighborhood":"Jamaica / Hillside Avenue / South Queens","address":"","cuisine_desc":"Bangladeshi halal homestyle. Budget. The Daily Star calls Jamaica a \"Dhaka in NYC\" because of spots like Sagar.","tags":["Bangladeshi"],"price":"$","halal":"Community sourced","notes":"Hillside Ave area","palette":"bangla","monogram":"SR"},{"name":"Shaheen Sweets (Hillside)","slug":"shaheen-sweets-hillside-queens","region":"Queens","neighborhood":"Jamaica / Hillside Avenue / South Queens","address":"","cuisine_desc":"Indian-Pakistani halal sweets and snacks. Budget.","tags":["Indian","Pakistani","Sweets / Bakery"],"price":"$","halal":"Community sourced","notes":"Hillside Ave","palette":"south-asia","monogram":"SS"},{"name":"Sunshine Restaurant (Hillside)","slug":"sunshine-restaurant-hillside-queens","region":"Queens","neighborhood":"Jamaica / Hillside Avenue / South Queens","address":"169-22 Hillside Ave, Jamaica/Hillside","cuisine_desc":"Pakistani-Indian halal. Budget to mid-range. Catering specialists.","tags":["Indian","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"SR"},{"name":"Gyro King (Jackson Heights / Roosevelt Ave)","slug":"gyro-king-jackson-heights-roosevelt-ave-queens","region":"Queens","neighborhood":"Other Queens","address":"","cuisine_desc":"Pakistani halal cart and storefront. Budget. Mix Over Rice, chapli kebab. Open very late.","tags":["Halal Cart","Pakistani","Tandoor / BBQ"],"price":"$","halal":"Community sourced","notes":"","palette":"midnaf","monogram":"GK"},{"name":"Shan Halal (College Point)","slug":"shan-halal-college-point-queens","region":"Queens","neighborhood":"Other Queens","address":"","cuisine_desc":"Halal grocery with butcher and small prepared-food counter. Budget.","tags":["South Asian"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"SH"},{"name":"Utshob","slug":"utshob-queens","region":"Queens","neighborhood":"Other Queens","address":"","cuisine_desc":"Queens (Bangladeshi-Indian-Pakistani-Mediterranean halal blend)","tags":["Bangladeshi","Indian","Mediterranean","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"U"},{"name":"Anil's Roti Shop & Bakery","slug":"anils-roti-shop-bakery-queens","region":"Queens","neighborhood":"Richmond Hill / South Richmond Hill","address":"125-01 Liberty Ave","cuisine_desc":"Trinidadian halal-friendly. Budget. Curry goat, chicken, duck, shrimp, crab, vegetable roti.","tags":["Indo-Caribbean"],"price":"$","halal":"Halal friendly","notes":"","palette":"americas","monogram":"AS"},{"name":"Kaieteur Restaurant","slug":"kaieteur-restaurant-queens","region":"Queens","neighborhood":"Richmond Hill / South Richmond Hill","address":"Liberty Ave, Richmond Hill","cuisine_desc":"Guyanese halal-friendly.","tags":["Indo-Caribbean"],"price":"","halal":"Halal friendly","notes":"","palette":"americas","monogram":"KR"},{"name":"Singh's Roti Shop & Bar","slug":"singhs-roti-shop-bar-queens","region":"Queens","neighborhood":"Richmond Hill / South Richmond Hill","address":"118-29 Liberty Ave, South Richmond Hill","cuisine_desc":"","tags":["South Asian"],"price":"$","halal":"Halal friendly","notes":"","palette":"south-asia","monogram":"SS"},{"name":"Sonny's Roti Shop","slug":"sonnys-roti-shop-queens","region":"Queens","neighborhood":"Richmond Hill / South Richmond Hill","address":"Richmond Hill","cuisine_desc":"Trinidadian halal-friendly.","tags":["Indo-Caribbean"],"price":"","halal":"Halal friendly","notes":"","palette":"americas","monogram":"SS"},{"name":"Sybil's Bakery and Restaurant","slug":"sybils-bakery-and-restaurant-queens","region":"Queens","neighborhood":"Richmond Hill / South Richmond Hill","address":"","cuisine_desc":"Guyanese halal-friendly. Famous for pine tarts, salara, black-eye cake, cheese rolls.","tags":["Indo-Caribbean"],"price":"","halal":"Halal friendly","notes":"Liberty Ave","palette":"americas","monogram":"SS"},{"name":"Trinciti Roti Shop","slug":"trinciti-roti-shop-queens","region":"Queens","neighborhood":"Richmond Hill / South Richmond Hill","address":"Liberty Ave, Richmond Hill","cuisine_desc":"Indo-Trinidadian halal-friendly. Budget. Top of Yelp's Trinidad roti list for Queens. Doubles, aloo pie, roti, curry chicken/goat/shrimp.","tags":["Indo-Caribbean"],"price":"$","halal":"Halal friendly","notes":"","palette":"americas","monogram":"TR"},{"name":"Trini Delite","slug":"trini-delite-queens","region":"Queens","neighborhood":"Richmond Hill / South Richmond Hill","address":"110-02 Liberty Ave, Ozone Park","cuisine_desc":"Trinidadian halal-friendly. Budget. Strong takeout and delivery.","tags":["Indo-Caribbean"],"price":"$","halal":"Halal friendly","notes":"","palette":"americas","monogram":"TD"},{"name":"Tropical Jade 3 / Tropical Jade 4","slug":"tropical-jade-3-tropical-jade-4-queens","region":"Queens","neighborhood":"Richmond Hill / South Richmond Hill","address":"Liberty Ave (118-30 and others)","cuisine_desc":"Trinidadian / Indo-Guyanese halal-friendly steam-table. Budget.","tags":["Indo-Caribbean"],"price":"$","halal":"Halal friendly","notes":"","palette":"americas","monogram":"TJ"},{"name":"True Flavors","slug":"true-flavors-queens","region":"Queens","neighborhood":"Richmond Hill / South Richmond Hill","address":"117-09 Lefferts Blvd, South Ozone Park (Queens 11436)","cuisine_desc":"Caribbean halal roti shop. Budget. Confirmed halal per their own marketing.","tags":["Indo-Caribbean"],"price":"$","halal":"Community sourced","notes":"","palette":"americas","monogram":"TF"},{"name":"Curry Heights","slug":"curry-heights-brooklyn","region":"Brooklyn","neighborhood":"Bay Ridge / Sunset Park","address":"Bay Ridge area","cuisine_desc":"Indian / Pakistani halal. Mid-range.","tags":["Indian","Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"CH"},{"name":"Halal Indian Food and Falafel","slug":"halal-indian-food-and-falafel-brooklyn","region":"Brooklyn","neighborhood":"Bay Ridge / Sunset Park","address":"Bay Ridge","cuisine_desc":"Indian halal counter. Budget.","tags":["Indian"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"HI"},{"name":"Tandoori Hut / Indian halal mid-range options","slug":"tandoori-hut-indian-halal-mid-range-options-brooklyn","region":"Brooklyn","neighborhood":"Bay Ridge / Sunset Park","address":"","cuisine_desc":"Bay Ridge has several halal-leaning Indian restaurants. Verify each, as several mix halal with non-halal items.","tags":["Indian"],"price":"","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"TH"},{"name":"786 Baadshah Restaurant & Sweets","slug":"786-baadshah-restaurant-sweets-brooklyn","region":"Brooklyn","neighborhood":"Coney Island Avenue / Midwood / Kensington","address":"Coney Island Ave","cuisine_desc":"Pakistani halal sweets and restaurant. Budget.","tags":["Pakistani","Sweets / Bakery"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"BR"},{"name":"Bukhari Restaurant","slug":"bukhari-restaurant-brooklyn","region":"Brooklyn","neighborhood":"Coney Island Avenue / Midwood / Kensington","address":"1095 Coney Island Ave","cuisine_desc":"Pakistani halal. Budget. Samosas and aloo tikki famous per the Brooklyn Paper's Little Pakistan tour with the Pakistani American Federation president.","tags":["Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"BR"},{"name":"Gourmet Sweets","slug":"gourmet-sweets-brooklyn","region":"Brooklyn","neighborhood":"Coney Island Avenue / Midwood / Kensington","address":"1107 Coney Island Ave","cuisine_desc":"Pakistani-Indian halal sweet shop and snacks. Budget.","tags":["Indian","Pakistani","Sweets / Bakery"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"GS"},{"name":"Janooon Cafe","slug":"janooon-cafe-brooklyn","region":"Brooklyn","neighborhood":"Coney Island Avenue / Midwood / Kensington","address":"Coney Island Ave","cuisine_desc":"Pakistani halal cafe. Budget.","tags":["Cafe / Chai","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"diner","monogram":"JC"},{"name":"Kababish (Brooklyn / Coney Island Ave)","slug":"kababish-brooklyn-coney-island-ave-brooklyn","region":"Brooklyn","neighborhood":"Coney Island Avenue / Midwood / Kensington","address":"Coney Island Ave","cuisine_desc":"Pakistani halal kebab specialist. Budget. Takeout focus.","tags":["Pakistani","Tandoor / BBQ"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"KB"},{"name":"Lahori Chilli Restaurant & Sweets","slug":"lahori-chilli-restaurant-sweets-brooklyn","region":"Brooklyn","neighborhood":"Coney Island Avenue / Midwood / Kensington","address":"1026 Coney Island Ave","cuisine_desc":"Pakistani halal, 24 hours","tags":["Late Night / 24h","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"newam","monogram":"LC"},{"name":"Mashallah","slug":"mashallah-brooklyn","region":"Brooklyn","neighborhood":"Coney Island Avenue / Midwood / Kensington","address":"Coney Island Ave (Ditmas Park/Kensington)","cuisine_desc":"Pakistani halal counter","tags":["Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"M"},{"name":"Pakiza Restaurant","slug":"pakiza-restaurant-brooklyn","region":"Brooklyn","neighborhood":"Coney Island Avenue / Midwood / Kensington","address":"1032 Coney Island Ave, Brooklyn 11230","cuisine_desc":"Pakistani halal, open 24 hours","tags":["Late Night / 24h","Pakistani"],"price":"$","halal":"100% halal","notes":"","palette":"newam","monogram":"PR"},{"name":"Rehmat","slug":"rehmat-brooklyn","region":"Brooklyn","neighborhood":"Coney Island Avenue / Midwood / Kensington","address":"Coney Island Ave","cuisine_desc":"Pakistani halal cafeteria-style. Budget. Karachi-influenced.","tags":["Cafe / Chai","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"diner","monogram":"R"},{"name":"Skyway Restaurant & Kabab House","slug":"skyway-restaurant-kabab-house-brooklyn","region":"Brooklyn","neighborhood":"Coney Island Avenue / Midwood / Kensington","address":"Coney Island Ave","cuisine_desc":"Pakistani halal. Budget.","tags":["Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"SR"},{"name":"Sweetness USA","slug":"sweetness-usa-brooklyn","region":"Brooklyn","neighborhood":"Coney Island Avenue / Midwood / Kensington","address":"Coney Island Ave / Little Pakistan","cuisine_desc":"100% halal Pakistani sweets and restaurant. Budget. Mango cake, kulfi, naans, haleem, Kashmiri tea, lamb dishes.","tags":["Halwa Puri / Nashta","Indian","Pakistani","Sweets / Bakery"],"price":"$","halal":"100% halal","notes":"","palette":"south-asia","monogram":"SU"},{"name":"Zaika Kitchen (Coney Island Ave)","slug":"zaika-kitchen-coney-island-ave-brooklyn","region":"Brooklyn","neighborhood":"Coney Island Avenue / Midwood / Kensington","address":"","cuisine_desc":"Pakistani / Indian halal food truck and brick-and-mortar","tags":["Halal Cart","Indian","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"midnaf","monogram":"ZK"},{"name":"Brooklyn Halal Grill","slug":"brooklyn-halal-grill-brooklyn","region":"Brooklyn","neighborhood":"Park Slope / Other Brooklyn","address":"","cuisine_desc":"Counter-service halal in various Brooklyn neighborhoods. Budget. Custom platters and naan.","tags":["South Asian"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"BH"},{"name":"Masalawala & Sons","slug":"masalawala-sons-brooklyn","region":"Brooklyn","neighborhood":"Park Slope / Other Brooklyn","address":"179 5th Ave, Park Slope (and 175 Rivington in Manhattan)","cuisine_desc":"Bengali halal, regional West Bengal seafood focus","tags":["Bangladeshi","Indian"],"price":"$$$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"MS"},{"name":"BK Jani","slug":"bk-jani-brooklyn","region":"Brooklyn","neighborhood":"Williamsburg / Downtown Brooklyn / Bushwick","address":"679 Grand St, Williamsburg (also 445 Albee Square W in DeKalb Market, Downtown Brooklyn and 276 Knickerbocker Ave Bushwick)","cuisine_desc":"Pakistani halal burgers and Lahori street food","tags":["Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"BJ"},{"name":"Westchester Square area","slug":"westchester-square-area-the-bronx","region":"The Bronx","neighborhood":"Other Bronx","address":"","cuisine_desc":"","tags":["Bangladeshi","Tibetan"],"price":"","halal":"Community sourced","notes":"has several halal South Asian options including Tibetan and Bangladeshi counters. Most are budget.","palette":"bangla","monogram":"WS"},{"name":"Al Aqsa Restaurant","slug":"al-aqsa-restaurant-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"Starling Ave, Parkchester","cuisine_desc":"Bangladeshi and Indian halal","tags":["Bangladeshi","Indian"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"AA"},{"name":"Bangla Garden Restaurant","slug":"bangla-garden-restaurant-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"Parkchester","cuisine_desc":"Bangladeshi halal. Budget.","tags":["Bangladeshi"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"BG"},{"name":"Boishakhi Restaurant (Bronx branch)","slug":"boishakhi-restaurant-bronx-branch-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"Parkchester","cuisine_desc":"Bangladeshi halal. Budget.","tags":["Bangladeshi"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"BR"},{"name":"Five Star Kacchi Biryani House","slug":"five-star-kacchi-biryani-house-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"Parkchester","cuisine_desc":"Bangladeshi kacchi biryani specialist. Budget. Featured on community blogs.","tags":["Bangladeshi","Biryani"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"FS"},{"name":"Hasan Halal Chinese","slug":"hasan-halal-chinese-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"Starling Ave","cuisine_desc":"Bangladeshi halal Chinese. Budget.","tags":["Bangladeshi","Indo-Chinese"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"HH"},{"name":"Jhal NYC (Parkchester cart)","slug":"jhal-nyc-parkchester-cart-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"","cuisine_desc":"Bangladeshi halal street food cart. Budget.","tags":["Bangladeshi","Halal Cart"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"JN"},{"name":"Khalil Biryani House","slug":"khalil-biryani-house-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"Parkchester","cuisine_desc":"Bangladeshi halal biryani specialist. Budget.","tags":["Bangladeshi","Biryani"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"KB"},{"name":"Mannan Bakery","slug":"mannan-bakery-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"Starling Ave","cuisine_desc":"Bangladeshi halal bakery. Budget.","tags":["Bangladeshi","Sweets / Bakery"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"MB"},{"name":"Neerob Restaurant & Halal Chinese (and Party Hall)","slug":"neerob-restaurant-halal-chinese-and-party-hall-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"2109 Starling Ave, Parkchester","cuisine_desc":"Bangladeshi halal, including a halal Chinese sister concept","tags":["Bangladeshi","Indo-Chinese"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"NR"},{"name":"Packsun Halal Chicken","slug":"packsun-halal-chicken-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"Parkchester","cuisine_desc":"Bangladeshi halal fried chicken. Budget.","tags":["Bangladeshi"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"PH"},{"name":"Paratha Wala","slug":"paratha-wala-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"Parkchester / Starling Ave","cuisine_desc":"Bangladeshi halal paratha and rolls. Budget.","tags":["Bangladeshi"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"PW"},{"name":"Premium Sweets & Restaurant (Bronx)","slug":"premium-sweets-restaurant-bronx-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"Starling Ave, Parkchester","cuisine_desc":"Bangladeshi halal sweets and restaurant. Budget.","tags":["Bangladeshi","Sweets / Bakery"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"PS"},{"name":"Spice Up Sweets & Restaurant","slug":"spice-up-sweets-restaurant-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"Starling Ave","cuisine_desc":"Bangladeshi halal sweets and full meals. Budget.","tags":["Bangladeshi","Sweets / Bakery"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"SU"},{"name":"Tong (Bronx cart)","slug":"tong-bronx-cart-the-bronx","region":"The Bronx","neighborhood":"Parkchester / Starling Avenue","address":"","cuisine_desc":"Bangladeshi halal street food cart. Budget.","tags":["Bangladeshi","Halal Cart"],"price":"$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"TB"},{"name":"Kebab & Gyro King","slug":"kebab-gyro-king-staten-island","region":"Staten Island","neighborhood":"","address":"1267 Forest Ave","cuisine_desc":"Pakistani / Mediterranean halal. Budget. Late night.","tags":["Late Night / 24h","Mediterranean","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"newam","monogram":"KG"},{"name":"New Asha","slug":"new-asha-staten-island","region":"Staten Island","neighborhood":"","address":"322 Victory Blvd","cuisine_desc":"Sri Lankan halal-friendly. Budget. Sri Lankan rice and curry, kottu, lamprais. Verify halal status by item.","tags":["Sri Lankan"],"price":"$","halal":"Halal friendly","notes":"","palette":"south-asia","monogram":"NA"},{"name":"Papa's Halal Fried Chicken & Deli","slug":"papas-halal-fried-chicken-deli-staten-island","region":"Staten Island","neighborhood":"","address":"100 Stuyvesant Pl","cuisine_desc":"Halal fried chicken and South Asian deli. Budget.","tags":["South Asian"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"PS"},{"name":"Sahara Xpress","slug":"sahara-xpress-staten-island","region":"Staten Island","neighborhood":"","address":"1203 Hylan Blvd","cuisine_desc":"South Asian / Mediterranean halal. Budget.","tags":["Mediterranean"],"price":"$","halal":"Community sourced","notes":"","palette":"midnaf","monogram":"SX"},{"name":"Taste of Pakistan","slug":"taste-of-pakistan-staten-island","region":"Staten Island","neighborhood":"","address":"1970 Victory Blvd","cuisine_desc":"Pakistani halal","tags":["Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"TO"},{"name":"Victory Halal Food/Meat & Indian-Pakistani Grocery (with small prepared-food counter)","slug":"victory-halal-food-meat-indian-pakistani-grocery-with-small-prepared-food-counte","region":"Staten Island","neighborhood":"","address":"1891 Victory Blvd","cuisine_desc":"Pakistani / Sri Lankan / South Asian halal grocery with small prepared-food offerings. Budget. Strong butcher and groceries.","tags":["Pakistani","Sri Lankan"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"VH"},{"name":"BBQ Nite (Elmont area)","slug":"bbq-nite-elmont-area-li-nassau","region":"LI: Nassau","neighborhood":"Hempstead / Elmont / Valley Stream / West Hempstead","address":"","cuisine_desc":"Pakistani halal BBQ. Budget to mid-range. Halal kababs.","tags":["Pakistani","Tandoor / BBQ"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"BN"},{"name":"Chandni NY (Elmont)","slug":"chandni-ny-elmont-li-nassau","region":"LI: Nassau","neighborhood":"Hempstead / Elmont / Valley Stream / West Hempstead","address":"721 Elmont Rd","cuisine_desc":"Pakistani / Indian desi halal","tags":["Indian","Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"CN"},{"name":"Halal Bros Kabab Grill (Valley Stream and Elmont)","slug":"halal-bros-kabab-grill-valley-stream-and-elmont-li-nassau","region":"LI: Nassau","neighborhood":"Hempstead / Elmont / Valley Stream / West Hempstead","address":"","cuisine_desc":"Halal kebab and platter. Budget.","tags":["Tandoor / BBQ"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"HB"},{"name":"Hamza & Madina Halal Food","slug":"hamza-madina-halal-food-li-nassau","region":"LI: Nassau","neighborhood":"Hempstead / Elmont / Valley Stream / West Hempstead","address":"Hempstead","cuisine_desc":"Pakistani halal. Budget.","tags":["Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"HM"},{"name":"Holy Cow Burgers (Elmont)","slug":"holy-cow-burgers-elmont-li-nassau","region":"LI: Nassau","neighborhood":"Hempstead / Elmont / Valley Stream / West Hempstead","address":"","cuisine_desc":"Halal burgers. Budget.","tags":["South Asian"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"HC"},{"name":"Naz's Halal Food (Carle Place)","slug":"nazs-halal-food-carle-place-li-nassau","region":"LI: Nassau","neighborhood":"Hempstead / Elmont / Valley Stream / West Hempstead","address":"","cuisine_desc":"Halal South Asian-Mediterranean chain. Budget.","tags":["Cafe / Chai","Mediterranean"],"price":"$","halal":"Community sourced","notes":"","palette":"diner","monogram":"NS"},{"name":"Pak Valley Halal Meats","slug":"pak-valley-halal-meats-li-nassau","region":"LI: Nassau","neighborhood":"Hempstead / Elmont / Valley Stream / West Hempstead","address":"369 N Central Ave, Valley Stream","cuisine_desc":"Pakistani halal butcher and grocery. Some prepared foods.","tags":["Pakistani"],"price":"","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"PV"},{"name":"Royal Indian Cuisine","slug":"royal-indian-cuisine-li-nassau","region":"LI: Nassau","neighborhood":"Hempstead / Elmont / Valley Stream / West Hempstead","address":"","cuisine_desc":"Indian halal-leaning, mid-range. Verify halal by item.","tags":["Indian"],"price":"$$","halal":"Verify per item","notes":"/ **Saffron** / **Suhag Indian Restaurant** / **Curry Days** Various Nassau County locations","palette":"south-asia","monogram":"RI"},{"name":"Antuns By Minar","slug":"antuns-by-minar-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"244 W Old Country Rd, Hicksville","cuisine_desc":"Indian halal catering and dine-in. Mid-range.","tags":["Indian"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"AB"},{"name":"Bhaijaan","slug":"bhaijaan-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"South Broadway, Hicksville","cuisine_desc":"","tags":["Fine Dining","Indian"],"price":"$$$$","halal":"Community sourced","notes":"Upscale. Self-marketed as Hicksville's premier fine-dining halal Indian. Reservations recommended.","palette":"newam","monogram":"B"},{"name":"Biryani House","slug":"biryani-house-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"476 S Broadway, Hicksville","cuisine_desc":"Indian / Bangladeshi / Pakistani halal biryani specialist","tags":["Bangladeshi","Biryani","Indian","Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"bangla","monogram":"BH"},{"name":"Diwan Indian Restaurant & Bar","slug":"diwan-indian-restaurant-bar-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"405 S Broadway, Hicksville","cuisine_desc":"Modern Indian halal with bar","tags":["Indian"],"price":"$$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"DI"},{"name":"Dosa World","slug":"dosa-world-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"355 S Broadway, Hicksville","cuisine_desc":"South Indian vegetarian. Budget. Halal-aligned for vegetarian dishes.","tags":["Indian","Vegetarian"],"price":"$","halal":"Halal aligned","notes":"","palette":"south-asia","monogram":"DW"},{"name":"Haka","slug":"haka-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"620 S Oyster Bay Rd, Hicksville","cuisine_desc":"Pan-Asian halal certified. Mid-range. Halal sushi, ramen, Korean and Chinese.","tags":["South Asian"],"price":"$$","halal":"Halal certified","notes":"","palette":"south-asia","monogram":"H"},{"name":"Kababjees","slug":"kababjees-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"495 S Broadway, Hicksville","cuisine_desc":"Pakistani-Indian halal kebab specialist","tags":["Indian","Pakistani","Tandoor / BBQ"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"K"},{"name":"Karahi Adda","slug":"karahi-adda-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"467 Old Country Rd, Westbury (very near Hicksville)","cuisine_desc":"Pakistani halal sit-down","tags":["Pakistani"],"price":"$$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"KA"},{"name":"Khyber Pakhtoon","slug":"khyber-pakhtoon-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"/ Afghan halal options near Hicksville/Plainview cluster","cuisine_desc":"Several Afghan halal spots are on South Broadway and W Marie St per Zabihah.","tags":["Afghan"],"price":"","halal":"Zabiha certified","notes":"","palette":"central-asia","monogram":"KP"},{"name":"Pista House","slug":"pista-house-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"(Hicksville area)","cuisine_desc":"Hyderabadi Indian halal sweets and biryani. Mid-range.","tags":["Biryani","Indian","Sweets / Bakery"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"PH"},{"name":"Rajbhog Cafe","slug":"rajbhog-cafe-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"351 S Broadway, Hicksville","cuisine_desc":"Indian vegetarian (used by halal-seeking vegetarians). Budget.","tags":["Indian","Vegetarian"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"RC"},{"name":"Shaheen Restaurant","slug":"shaheen-restaurant-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"255 S Broadway, Hicksville","cuisine_desc":"Pakistani halal catering and restaurant, since 1972","tags":["Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"SR"},{"name":"Shaheen Sweets USA","slug":"shaheen-sweets-usa-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"253 S Broadway, Hicksville","cuisine_desc":"Indian-Pakistani halal sweets and snacks. Budget. Famous brand.","tags":["Indian","Pakistani","Sweets / Bakery"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"SS"},{"name":"Sunshine Restaurant (Hicksville)","slug":"sunshine-restaurant-hicksville-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"","cuisine_desc":"Pakistani-Indian zabiha halal. Mid-range. 35+ years catering, well-known to LI Muslim families.","tags":["Indian","Pakistani"],"price":"$$","halal":"Zabiha certified","notes":"South Broadway","palette":"south-asia","monogram":"SR"},{"name":"Tandoor of Long Island","slug":"tandoor-of-long-island-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"459 S Broadway, Hicksville","cuisine_desc":"Pakistani-Indian halal sit-down","tags":["Indian","Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"TO"},{"name":"ZAOQ 100","slug":"zaoq-100-li-nassau","region":"LI: Nassau","neighborhood":"Hicksville","address":"Hicksville","cuisine_desc":"Pakistani halal steakhouse fusion","tags":["Pakistani"],"price":"$$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"Z"},{"name":"Akbar","slug":"akbar-li-nassau","region":"LI: Nassau","neighborhood":"Westbury / Mineola / New Hyde Park / Floral Park","address":"2 South St, Garden City (just outside Mineola)","cuisine_desc":"","tags":["Fine Dining","Indian"],"price":"$$$$","halal":"Community sourced","notes":"Upscale. Newsday's \"Best Long Island Indian Restaurant 2017.\" Featured in The New York Times and Great Restaurants of Long Island. Reservations.","palette":"newam","monogram":"A"},{"name":"Halal Munchies (Mineola)","slug":"halal-munchies-mineola-li-nassau","region":"LI: Nassau","neighborhood":"Westbury / Mineola / New Hyde Park / Floral Park","address":"","cuisine_desc":"Halal fast casual. Budget.","tags":["South Asian"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"HM"},{"name":"Haveli Indian Restaurant & Lounge","slug":"haveli-indian-restaurant-lounge-li-nassau","region":"LI: Nassau","neighborhood":"Westbury / Mineola / New Hyde Park / Floral Park","address":"Floral Park","cuisine_desc":"Indian halal-friendly. Mid-range.","tags":["Indian"],"price":"$$","halal":"Halal friendly","notes":"","palette":"south-asia","monogram":"HI"},{"name":"Heritage of India Restaurant","slug":"heritage-of-india-restaurant-li-nassau","region":"LI: Nassau","neighborhood":"Westbury / Mineola / New Hyde Park / Floral Park","address":"2024 Hillside Ave, New Hyde Park","cuisine_desc":"Indian / Pakistani halal. Mid-range. 4.5 stars.","tags":["Indian","Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"HO"},{"name":"Khao Halal Chinese","slug":"khao-halal-chinese-li-nassau","region":"LI: Nassau","neighborhood":"Westbury / Mineola / New Hyde Park / Floral Park","address":"Mineola area","cuisine_desc":"Halal Chinese fusion. Budget.","tags":["Indo-Chinese"],"price":"$","halal":"Community sourced","notes":"","palette":"east-asia","monogram":"KH"},{"name":"Namaste Indian Restaurant","slug":"namaste-indian-restaurant-li-nassau","region":"LI: Nassau","neighborhood":"Westbury / Mineola / New Hyde Park / Floral Park","address":"Floral Park","cuisine_desc":"Indian halal-friendly. Mid-range.","tags":["Indian"],"price":"$$","halal":"Halal friendly","notes":"","palette":"south-asia","monogram":"NI"},{"name":"Santoor Indian Restaurant","slug":"santoor-indian-restaurant-li-nassau","region":"LI: Nassau","neighborhood":"Westbury / Mineola / New Hyde Park / Floral Park","address":"Floral Park","cuisine_desc":"North Indian halal-friendly. Mid-range.","tags":["Indian"],"price":"$$","halal":"Halal friendly","notes":"","palette":"south-asia","monogram":"SI"},{"name":"Usha Foods","slug":"usha-foods-li-nassau","region":"LI: Nassau","neighborhood":"Westbury / Mineola / New Hyde Park / Floral Park","address":"Floral Park","cuisine_desc":"Indian halal-friendly chaat and sweets. Budget. Recommended by Bengali snack experts for the best chaat in the area.","tags":["Bangladeshi","Indian","Sweets / Bakery"],"price":"$","halal":"Halal friendly","notes":"","palette":"bangla","monogram":"UF"},{"name":"Hasb-e-Zauq","slug":"hasb-e-zauq-li-suffolk","region":"LI: Suffolk","neighborhood":"Huntington","address":"Hauppauge","cuisine_desc":"Pakistani halal. Mid-range. Catering focus.","tags":["Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"HE"},{"name":"Kabul Restaurant Afghan Cuisine","slug":"kabul-restaurant-afghan-cuisine-li-suffolk","region":"LI: Suffolk","neighborhood":"Huntington","address":"Huntington","cuisine_desc":"Afghan halal. Mid-range. Charcoal kebabs over basmati, kabuli pulao, mantu, ashak.","tags":["Afghan","Biryani","Tandoor / BBQ"],"price":"$$","halal":"Community sourced","notes":"","palette":"central-asia","monogram":"KR"},{"name":"Aladdin","slug":"aladdin-li-suffolk","region":"LI: Suffolk","neighborhood":"Patchogue / Bay Shore / Brentwood / Deer Park","address":"Patchogue area","cuisine_desc":"Indian / Pakistani halal. Mid-range. Often called \"the best Indian and Pakistani restaurant in town\" by local reviewers.","tags":["Indian","Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"A"},{"name":"Curry Kebab House","slug":"curry-kebab-house-li-suffolk","region":"LI: Suffolk","neighborhood":"Patchogue / Bay Shore / Brentwood / Deer Park","address":"585 Medford Ave (Route 112), Patchogue","cuisine_desc":"Indian / Pakistani halal. Mid-range. 4.3 stars.","tags":["Indian","Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"CK"},{"name":"Kabob Platter & Burger","slug":"kabob-platter-burger-li-suffolk","region":"LI: Suffolk","neighborhood":"Patchogue / Bay Shore / Brentwood / Deer Park","address":"297 Bay Shore Rd, Deer Park","cuisine_desc":"Afghan / American / Pakistani halal","tags":["Afghan","Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"central-asia","monogram":"KP"},{"name":"La Estacion - Mela / La Estacion Deli (Zabiha Halal)","slug":"la-estacion-mela-la-estacion-deli-zabiha-halal-li-suffolk","region":"LI: Suffolk","neighborhood":"Patchogue / Bay Shore / Brentwood / Deer Park","address":"22 1st Ave, Brentwood","cuisine_desc":"Pakistani-Mexican-American halal fusion","tags":["Pakistani"],"price":"$","halal":"100% halal","notes":"","palette":"south-asia","monogram":"LE"},{"name":"Pak's Halal","slug":"paks-halal-li-suffolk","region":"LI: Suffolk","neighborhood":"Patchogue / Bay Shore / Brentwood / Deer Park","address":"416 Sunrise Hwy, Patchogue","cuisine_desc":"Pakistani-Italian-American-Middle Eastern halal fusion","tags":["Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"PS"},{"name":"Halal Hut","slug":"halal-hut-li-suffolk","region":"LI: Suffolk","neighborhood":"Selden / Centereach / Holbrook","address":"Selden area","cuisine_desc":"Pakistani / Mediterranean halal. Budget.","tags":["Mediterranean","Pakistani"],"price":"$","halal":"Community sourced","notes":"","palette":"midnaf","monogram":"HH"},{"name":"The Clay Oven (Hauppauge)","slug":"the-clay-oven-hauppauge-li-suffolk","region":"LI: Suffolk","neighborhood":"Selden / Centereach / Holbrook","address":"601 Veterans Hwy, Hauppauge","cuisine_desc":"Indian / Pakistani halal. Mid-range. Tandoori specialties.","tags":["Indian","Pakistani","Tandoor / BBQ"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"CO"},{"name":"The Clay Oven (Smithtown)","slug":"the-clay-oven-smithtown-li-suffolk","region":"LI: Suffolk","neighborhood":"Selden / Centereach / Holbrook","address":"Smithtown","cuisine_desc":"Indian / Pakistani halal. Mid-range. Sister of Selden location.","tags":["Indian","Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"CO"},{"name":"The Clay Oven Halal (Selden)","slug":"the-clay-oven-halal-selden-li-suffolk","region":"LI: Suffolk","neighborhood":"Selden / Centereach / Holbrook","address":"1245 Middle Country Rd, Selden (with Smithtown and Hauppauge locations)","cuisine_desc":"Indian / Pakistani halal","tags":["Indian","Pakistani"],"price":"$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"CO"},{"name":"Curry Club at SaGhar","slug":"curry-club-at-saghar-li-suffolk","region":"LI: Suffolk","neighborhood":"Stony Brook / Port Jefferson / East Setauket","address":"766 Route 25A, East Setauket (and Port Jefferson)","cuisine_desc":"Indian and Pakistani halal-leaning","tags":["Indian","Pakistani"],"price":"$$$","halal":"Community sourced","notes":"","palette":"south-asia","monogram":"CC"},{"name":"Inde Spice","slug":"inde-spice-li-suffolk","region":"LI: Suffolk","neighborhood":"Stony Brook / Port Jefferson / East Setauket","address":"","cuisine_desc":"Indian halal. Mid-range. Praised by HalalRun as a Suffolk County rarity for authentic halal Indian.","tags":["Indian"],"price":"$$","halal":"Community sourced","notes":"Suffolk County","palette":"south-asia","monogram":"IS"}]</script>
+<script>
+(function(){
+  "use strict";
+  const PAL = JSON.parse(document.getElementById('palettes').textContent);
+  const NYT = JSON.parse(document.getElementById('nyt-data').textContent);
+  const HALAL = JSON.parse(document.getElementById('halal-data').textContent);
+  const STORE = 'nyc-tables.v3';
+
+  // normalize
+  NYT.forEach(r => {
+    r.boroughs_list = r.borough.split(",").map(s=>s.trim()).filter(Boolean);
+    r.cuisines_list = r.cuisine.split(",").map(s=>s.trim()).filter(Boolean);
+    r._search = (r.name+" "+r.cuisine+" "+r.borough+" "+r.address+" "+r.teaser).toLowerCase();
+  });
+  HALAL.forEach(r => {
+    r._search = (r.name+" "+r.region+" "+r.neighborhood+" "+r.cuisine_desc+" "+r.address+" "+r.notes+" "+r.tags.join(" ")).toLowerCase();
+  });
+
+  const state = loadState();
+  let activeTab = 'nyt';
+
+  // constants used by sort/filter helpers — declare BEFORE any function might be invoked
+  const PRIMARY_BOROUGHS = ["Manhattan","Brooklyn","Queens","The Bronx","Staten Island"];
+  const HALAL_REGIONS = ["Manhattan","Queens","Brooklyn","The Bronx","Staten Island","LI: Nassau","LI: Suffolk"];
+  const HALAL_CERTS = ["100% halal","Zabiha certified","Halal certified","Halal friendly","Halal aligned","Community sourced","Verify per item"];
+
+  let f = {
+    nyt: { q:"", boroughs:new Set(), prices:new Set(), cuisine:"", status:new Set(), sort:"rank" },
+    halal: { q:"", regions:new Set(), prices:new Set(), cuisine:"", cert:"", status:new Set(), sort:"region" }
+  };
+
+  // ---- helpers
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  function el(tag, attrs, ...kids){
+    const e = document.createElement(tag);
+    if(attrs) Object.entries(attrs).forEach(([k,v])=>{
+      if(k==="class") e.className=v;
+      else if(k==="text") e.textContent=v;
+      else if(k.startsWith("on")) e.addEventListener(k.slice(2),v);
+      else if(v!==null && v!==undefined) e.setAttribute(k,v);
+    });
+    kids.flat().forEach(k=>{ if(k==null) return; e.appendChild(typeof k==="string" ? document.createTextNode(k) : k); });
+    return e;
+  }
+  function loadState(){
+    try{
+      const s = JSON.parse(localStorage.getItem(STORE) || "{}");
+      return {
+        want:new Set(s.want||[]),
+        been:new Set(s.been||[]),
+        ratings:s.ratings||{}
+      };
+    }catch(e){ return {want:new Set(),been:new Set(),ratings:{}}; }
+  }
+  function saveState(){
+    localStorage.setItem(STORE, JSON.stringify({want:[...state.want],been:[...state.been],ratings:state.ratings}));
+    refreshStats();
+  }
+
+  // ---- TABS
+  const indicator = $("#tab-indicator");
+  function moveIndicator(){
+    const t = $(`.tab[data-tab="${activeTab}"]`);
+    const rect = t.getBoundingClientRect();
+    const parent = t.parentElement.getBoundingClientRect();
+    indicator.style.left = (rect.left - parent.left + 4) + "px";
+    indicator.style.width = (rect.width - 8) + "px";
+  }
+  function setTab(t){
+    activeTab = t;
+    $$(".tab").forEach(b=>b.classList.toggle("active", b.dataset.tab===t));
+    $$(".tab-panel").forEach(p=>p.hidden = (p.id !== "panel-"+t));
+    document.body.classList.toggle("tab-nyt", t==='nyt');
+    document.body.classList.toggle("tab-halal", t==='halal');
+    moveIndicator();
+    render();
+  }
+  $$(".tab").forEach(b => b.addEventListener("click", ()=>setTab(b.dataset.tab)));
+  window.addEventListener("resize", moveIndicator);
+
+  // ---- COMMON FILTER WIRING
+  // shared search
+  $("#search").addEventListener("input", e=>{
+    f[activeTab].q = e.target.value.toLowerCase().trim();
+    render();
+  });
+  $("#reset-btn").addEventListener("click", ()=>resetAll());
+  $("#brand-link").addEventListener("click", e=>{ e.preventDefault(); resetAll(); });
+  $("#export-link").addEventListener("click", e=>{ e.preventDefault(); exportData(); });
+  $$("[data-clear]").forEach(b => b.addEventListener("click", ()=>{
+    const t = b.dataset.clear;
+    if(t==='nyt') f.nyt = { q:"", boroughs:new Set(), prices:new Set(), cuisine:"", status:new Set(), sort:"rank" };
+    else f.halal = { q:"", regions:new Set(), prices:new Set(), cuisine:"", cert:"", status:new Set(), sort:"region" };
+    $("#search").value="";
+    syncControls(); render();
+  }));
+  function syncControls(){
+    // NYT controls
+    $$("#panel-nyt .chip.active").forEach(c=>c.classList.remove("active"));
+    $("#nyt-cuisine").value = f.nyt.cuisine;
+    $("#nyt-sort").value = f.nyt.sort;
+    // Halal controls
+    $$("#panel-halal .chip.active").forEach(c=>c.classList.remove("active"));
+    $("#halal-cuisine").value = f.halal.cuisine;
+    $("#halal-cert").value = f.halal.cert;
+    $("#halal-sort").value = f.halal.sort;
+  }
+  window.resetAll = function(){
+    f.nyt = { q:"", boroughs:new Set(), prices:new Set(), cuisine:"", status:new Set(), sort:"rank" };
+    f.halal = { q:"", regions:new Set(), prices:new Set(), cuisine:"", cert:"", status:new Set(), sort:"region" };
+    $("#search").value="";
+    syncControls();
+    render();
+    window.scrollTo({top:0,behavior:"smooth"});
+  };
+  document.addEventListener("keydown",e=>{
+    if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==="k"){ e.preventDefault(); $("#search").focus(); $("#search").select(); }
+    if(e.key==="Escape" && document.activeElement===$("#search")){ $("#search").value=""; f[activeTab].q=""; render(); }
+  });
+
+  // ---- NYT FILTERS UI
+  function inBorough(r,b){
+    return r.boroughs_list.some(x => x.toLowerCase().replace(/^the /,"") === b.toLowerCase().replace(/^the /,""));
+  }
+  (function buildNytFilters(){
+    const wrap = $("#nyt-borough");
+    PRIMARY_BOROUGHS.forEach(b=>{
+      const count = NYT.filter(r=>inBorough(r,b)).length;
+      const btn = el("button",{class:"chip"}, b, el("span",{class:"count",text:count}));
+      btn.addEventListener("click",()=>{
+        if(f.nyt.boroughs.has(b)) f.nyt.boroughs.delete(b); else f.nyt.boroughs.add(b);
+        btn.classList.toggle("active"); render();
+      });
+      wrap.appendChild(btn);
+    });
+    const sel = $("#nyt-cuisine");
+    const counts = new Map();
+    NYT.forEach(r=>r.cuisines_list.forEach(c=>counts.set(c,(counts.get(c)||0)+1)));
+    [...counts.keys()].sort().forEach(c=>sel.appendChild(el("option",{value:c,text:`${c} (${counts.get(c)})`})));
+    sel.addEventListener("change",()=>{ f.nyt.cuisine = sel.value; render(); });
+    $("#panel-nyt").querySelectorAll("[data-price]").forEach(btn=>btn.addEventListener("click",()=>{
+      const p = btn.dataset.price;
+      if(f.nyt.prices.has(p)) f.nyt.prices.delete(p); else f.nyt.prices.add(p);
+      btn.classList.toggle("active"); render();
+    }));
+    $("#panel-nyt").querySelectorAll("[data-status]").forEach(btn=>btn.addEventListener("click",()=>{
+      const s = btn.dataset.status;
+      if(f.nyt.status.has(s)) f.nyt.status.delete(s); else f.nyt.status.add(s);
+      btn.classList.toggle("active"); render();
+    }));
+    $("#nyt-sort").addEventListener("change",e=>{ f.nyt.sort=e.target.value; render(); });
+  })();
+
+  // ---- HALAL FILTERS UI (constants are declared at the top of the IIFE)
+  (function buildHalalFilters(){
+    const wrap = $("#halal-region");
+    HALAL_REGIONS.forEach(b=>{
+      const count = HALAL.filter(r=>r.region===b).length;
+      if(!count) return;
+      const btn = el("button",{class:"chip"}, b, el("span",{class:"count",text:count}));
+      btn.addEventListener("click",()=>{
+        if(f.halal.regions.has(b)) f.halal.regions.delete(b); else f.halal.regions.add(b);
+        btn.classList.toggle("active"); render();
+      });
+      wrap.appendChild(btn);
+    });
+    const sel = $("#halal-cuisine");
+    const counts = new Map();
+    HALAL.forEach(r=>r.tags.forEach(c=>counts.set(c,(counts.get(c)||0)+1)));
+    [...counts.entries()].sort((a,b)=>b[1]-a[1]).forEach(([c,n])=>sel.appendChild(el("option",{value:c,text:`${c} (${n})`})));
+    sel.addEventListener("change",()=>{ f.halal.cuisine = sel.value; render(); });
+    const cert = $("#halal-cert");
+    HALAL_CERTS.forEach(c=>{
+      const n = HALAL.filter(r=>r.halal===c).length;
+      if(!n) return;
+      cert.appendChild(el("option",{value:c,text:`${c} (${n})`}));
+    });
+    cert.addEventListener("change",()=>{ f.halal.cert=cert.value; render(); });
+    $("#panel-halal").querySelectorAll("[data-price]").forEach(btn=>btn.addEventListener("click",()=>{
+      const p = btn.dataset.price;
+      if(f.halal.prices.has(p)) f.halal.prices.delete(p); else f.halal.prices.add(p);
+      btn.classList.toggle("active"); render();
+    }));
+    $("#panel-halal").querySelectorAll("[data-status]").forEach(btn=>btn.addEventListener("click",()=>{
+      const s = btn.dataset.status;
+      if(f.halal.status.has(s)) f.halal.status.delete(s); else f.halal.status.add(s);
+      btn.classList.toggle("active"); render();
+    }));
+    $("#halal-sort").addEventListener("change",e=>{ f.halal.sort=e.target.value; render(); });
+  })();
+
+  // ---- RENDER
+  function applyNyt(list){
+    const F = f.nyt;
+    return list.filter(r=>{
+      if(F.q && !r._search.includes(F.q)) return false;
+      if(F.boroughs.size){ let ok=false; for(const b of F.boroughs){ if(inBorough(r,b)){ ok=true; break; } } if(!ok) return false; }
+      if(F.prices.size && !F.prices.has(r.price)) return false;
+      if(F.cuisine && !r.cuisines_list.includes(F.cuisine)) return false;
+      if(F.status.size){
+        let pass=false;
+        if(F.status.has("want") && state.want.has(r.slug)) pass=true;
+        if(F.status.has("been") && state.been.has(r.slug)) pass=true;
+        if(F.status.has("new") && r.is_new) pass=true;
+        if(!pass) return false;
+      }
+      return true;
+    });
+  }
+  function sortNyt(list){
+    const F = f.nyt; const a = list.slice();
+    switch(F.sort){
+      case "name": a.sort((x,y)=>x.name.localeCompare(y.name)); break;
+      case "rating": a.sort((x,y)=>(state.ratings[y.slug]||0)-(state.ratings[x.slug]||0) || x.rank-y.rank); break;
+      case "price-asc": a.sort((x,y)=>x.price.length-y.price.length || x.rank-y.rank); break;
+      case "price-desc": a.sort((x,y)=>y.price.length-x.price.length || x.rank-y.rank); break;
+      default: a.sort((x,y)=>x.rank-y.rank);
+    }
+    return a;
+  }
+  function applyHalal(list){
+    const F = f.halal;
+    return list.filter(r=>{
+      if(F.q && !r._search.includes(F.q)) return false;
+      if(F.regions.size && !F.regions.has(r.region)) return false;
+      if(F.prices.size && !F.prices.has(r.price)) return false;
+      if(F.cuisine && !r.tags.includes(F.cuisine)) return false;
+      if(F.cert && r.halal !== F.cert) return false;
+      if(F.status.size){
+        let pass=false;
+        if(F.status.has("want") && state.want.has(r.slug)) pass=true;
+        if(F.status.has("been") && state.been.has(r.slug)) pass=true;
+        if(!pass) return false;
+      }
+      return true;
+    });
+  }
+  function sortHalal(list){
+    const F = f.halal; const a = list.slice();
+    const ridx = name => HALAL_REGIONS.indexOf(name);
+    switch(F.sort){
+      case "name": a.sort((x,y)=>x.name.localeCompare(y.name)); break;
+      case "rating": a.sort((x,y)=>(state.ratings[y.slug]||0)-(state.ratings[x.slug]||0) || x.name.localeCompare(y.name)); break;
+      case "price-asc": a.sort((x,y)=>x.price.length-y.price.length || x.name.localeCompare(y.name)); break;
+      case "price-desc": a.sort((x,y)=>y.price.length-x.price.length || x.name.localeCompare(y.name)); break;
+      default: a.sort((x,y)=>(ridx(x.region)-ridx(y.region)) || x.neighborhood.localeCompare(y.neighborhood) || x.name.localeCompare(y.name));
+    }
+    return a;
+  }
+  function render(){
+    if(activeTab==='nyt'){
+      const list = sortNyt(applyNyt(NYT));
+      const grid = $("#nyt-grid"); grid.innerHTML="";
+      $("#nyt-count").innerHTML = list.length === NYT.length
+        ? `Showing <em>${list.length}</em> restaurants`
+        : `Showing <em>${list.length}</em> of ${NYT.length} restaurants`;
+      if(list.length===0) return grid.appendChild(emptyState());
+      list.forEach(r=>grid.appendChild(buildNytCard(r)));
+    } else {
+      const list = sortHalal(applyHalal(HALAL));
+      const grid = $("#halal-grid"); grid.innerHTML="";
+      $("#halal-count").innerHTML = list.length === HALAL.length
+        ? `Showing <em>${list.length}</em> spots`
+        : `Showing <em>${list.length}</em> of ${HALAL.length} spots`;
+      if(list.length===0) return grid.appendChild(emptyState());
+      list.forEach(r=>grid.appendChild(buildHalalCard(r)));
+    }
+  }
+  function emptyState(){
+    return el("div",{class:"empty"},
+      el("h3",{text:"Nothing here yet"}),
+      el("div",{text:"Try removing a filter or clearing your search."}),
+      el("button",{class:"chip active",onclick:resetAll,style:"margin-top:16px",text:"Reset filters"})
+    );
+  }
+
+  function paletteFor(key){ return PAL[key] || PAL.default; }
+  function heroStyle(p){ return `--pa:${p.a};--pb:${p.b};--pi:${p.ink};`; }
+
+  function buildNytCard(r){
+    const card = el("div",{class:"card","id":"r-"+r.slug});
+    if(state.been.has(r.slug)) card.classList.add("been");
+    if(state.want.has(r.slug)) card.classList.add("want");
+
+    const p = paletteFor(r.palette);
+    const hero = el("div",{class:"card-hero"+(r.image?" has-image":""), style: r.image ? `${heroStyle(p)}background-image:url(${r.image})` : heroStyle(p)});
+    hero.appendChild(el("span",{class:"hero-tag",text:p.tag}));
+    hero.appendChild(el("span",{class:"hero-rank"}, el("span",{class:"hash",text:"#"}), String(r.rank)));
+    if(!r.image) hero.appendChild(el("span",{class:"monogram",text:r.monogram}));
+    if(r.is_new) hero.appendChild(el("span",{class:"hero-new",text:"New"}));
+    card.appendChild(hero);
+
+    const body = el("div",{class:"card-body"});
+    body.appendChild(el("h3",{class:"card-name",text:r.name}));
+    body.appendChild(el("div",{class:"badges"},
+      el("span",{class:"badge",text:r.borough}),
+      el("span",{class:"badge price",text:r.price})
+    ));
+    const cw = el("div",{class:"cuisines"});
+    r.cuisines_list.forEach(c=>{
+      const t = el("button",{class:"tag",text:c});
+      if(f.nyt.cuisine===c) t.classList.add("active");
+      t.addEventListener("click",()=>{ $("#nyt-cuisine").value=c; f.nyt.cuisine=c; render(); window.scrollTo({top:document.querySelector("#panel-nyt .filterbar").offsetTop-90,behavior:"smooth"}); });
+      cw.appendChild(t);
+    });
+    body.appendChild(cw);
+
+    const pq = el("blockquote",{class:"pullquote"});
+    pq.appendChild(document.createTextNode("“" + r.teaser + "”"));
+    const src = el("span",{class:"src"});
+    src.appendChild(document.createTextNode("via "));
+    src.appendChild(el("a",{href:r.review_url,target:"_blank",rel:"noopener",text:"NYT review"}));
+    pq.appendChild(src);
+    body.appendChild(pq);
+
+    appendAddress(body, r);
+    appendExtLinks(body, r);
+    appendActions(body, r);
+
+    card.appendChild(body);
+    return card;
+  }
+
+  function buildHalalCard(r){
+    const card = el("div",{class:"card","id":"h-"+r.slug});
+    if(state.been.has(r.slug)) card.classList.add("been");
+    if(state.want.has(r.slug)) card.classList.add("want");
+
+    const p = paletteFor(r.palette);
+    const hero = el("div",{class:"card-hero",style:heroStyle(p)});
+    hero.appendChild(el("span",{class:"hero-tag",text:p.tag}));
+    hero.appendChild(el("span",{class:"hero-region",text:r.region}));
+    hero.appendChild(el("span",{class:"monogram",text:r.monogram}));
+    card.appendChild(hero);
+
+    const body = el("div",{class:"card-body"});
+    body.appendChild(el("h3",{class:"card-name",text:r.name}));
+    const badges = el("div",{class:"badges"});
+    if(r.neighborhood) badges.appendChild(el("span",{class:"badge neighborhood",text:r.neighborhood}));
+    if(r.price) badges.appendChild(el("span",{class:"badge price",text:r.price}));
+    body.appendChild(badges);
+
+    // Halal certification pill
+    const certKey = (r.halal||"").toLowerCase();
+    let certClass = "halal-pill";
+    if(certKey.includes("100%")) certClass += " full";
+    else if(certKey.includes("zabiha")) certClass += " zabiha";
+    else if(certKey.includes("friendly")) certClass += " friendly";
+    else if(certKey.includes("aligned")) certClass += " aligned";
+    else if(certKey.includes("verify")) certClass += " verify";
+    const pill = el("span",{class:certClass});
+    pill.appendChild(el("span",{class:"dot"}));
+    pill.appendChild(document.createTextNode(r.halal));
+    body.appendChild(pill);
+
+    const cw = el("div",{class:"cuisines"});
+    r.tags.forEach(c=>{
+      const t = el("button",{class:"tag",text:c});
+      if(f.halal.cuisine===c) t.classList.add("active");
+      t.addEventListener("click",()=>{ $("#halal-cuisine").value=c; f.halal.cuisine=c; render(); window.scrollTo({top:document.querySelector("#panel-halal .filterbar").offsetTop-90,behavior:"smooth"}); });
+      cw.appendChild(t);
+    });
+    body.appendChild(cw);
+
+    if(r.cuisine_desc){
+      body.appendChild(el("div",{class:"notes-text",text:r.cuisine_desc, style:"font-style:italic;color:var(--ink-2);-webkit-line-clamp:2;margin-bottom:8px;"}));
+    }
+    if(r.notes){
+      const notes = el("p",{class:"notes-text",text:r.notes});
+      body.appendChild(notes);
+      if(r.notes.length > 220){
+        const more = el("button",{class:"read-more",text:"Read more"});
+        more.addEventListener("click",()=>{
+          const exp = notes.classList.toggle("expanded");
+          more.textContent = exp ? "Show less" : "Read more";
+        });
+        body.appendChild(more);
+      }
+    }
+
+    appendAddress(body, r);
+    appendExtLinks(body, r);
+    appendActions(body, r);
+
+    card.appendChild(body);
+    return card;
+  }
+
+  function appendAddress(body, r){
+    const addrText = r.address || "Multiple locations · verify before visiting";
+    const copyBtn = el("button",{class:"copy-btn",title:"Copy address"}, icon("copy"));
+    if(r.address) copyBtn.addEventListener("click",async()=>{
+      try{
+        await navigator.clipboard.writeText(r.address);
+        copyBtn.classList.add("copied"); copyBtn.innerHTML=""; copyBtn.appendChild(icon("check"));
+        toast("Address copied");
+        setTimeout(()=>{ copyBtn.classList.remove("copied"); copyBtn.innerHTML=""; copyBtn.appendChild(icon("copy")); },1500);
+      }catch(e){ toast("Couldn't copy"); }
+    });
+    else copyBtn.style.visibility = "hidden";
+    body.appendChild(el("div",{class:"address-row"}, icon("pin"), el("span",{class:"addr",text:addrText}), copyBtn));
+  }
+  function appendExtLinks(body, r){
+    const q = (r.address ? r.name+" "+r.address : r.name+" "+(r.region||"")+" "+(r.neighborhood||""))+" New York";
+    const maps = "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+    const ext = el("div",{class:"ext-links"},
+      el("a",{class:"ext-link",href:maps,target:"_blank",rel:"noopener",text:"Open in Maps"})
+    );
+    if(r.website){
+      ext.appendChild(el("a",{class:"ext-link outline",href:r.website,target:"_blank",rel:"noopener",text:"Website"}));
+    } else if(r.review_url){
+      ext.appendChild(el("a",{class:"ext-link outline",href:r.review_url,target:"_blank",rel:"noopener",text:"Full review"}));
+    }
+    body.appendChild(ext);
+  }
+  function appendActions(body, r){
+    const wantBtn = el("button",{class:"action-btn "+(state.want.has(r.slug)?"on-want":""),title:"Save to your list"},
+      icon("bookmark"), state.want.has(r.slug)?"Saved":"Want"
+    );
+    wantBtn.addEventListener("click",()=>{
+      if(state.want.has(r.slug)) state.want.delete(r.slug);
+      else { state.want.add(r.slug); state.been.delete(r.slug); }
+      saveState(); render();
+    });
+    const beenBtn = el("button",{class:"action-btn "+(state.been.has(r.slug)?"on-been":""),title:"Mark as visited"},
+      icon("check"), state.been.has(r.slug)?"Visited":"Visited?"
+    );
+    beenBtn.addEventListener("click",()=>{
+      if(state.been.has(r.slug)) state.been.delete(r.slug);
+      else { state.been.add(r.slug); state.want.delete(r.slug); }
+      saveState(); render();
+    });
+    const rating = el("div",{class:"rating"});
+    const cur = state.ratings[r.slug] || 0;
+    for(let i=1;i<=5;i++){
+      const s = el("button",{class:"star"+(i<=cur?" on":""),"aria-label":i+" star"});
+      s.appendChild(icon("star", i<=cur));
+      s.addEventListener("click",()=>{ state.ratings[r.slug] = (state.ratings[r.slug]===i)?0:i; saveState(); render(); });
+      rating.appendChild(s);
+    }
+    body.appendChild(el("div",{class:"actions"}, wantBtn, beenBtn, rating));
+  }
+
+  // icons
+  function svg(d, opts){
+    const s = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    s.setAttribute("viewBox","0 0 24 24");
+    s.setAttribute("width","16");
+    s.setAttribute("height","16");
+    s.setAttribute("fill", opts && opts.fill ? opts.fill : "none");
+    s.setAttribute("stroke","currentColor");
+    s.setAttribute("stroke-width","2"); s.setAttribute("stroke-linecap","round"); s.setAttribute("stroke-linejoin","round");
+    s.style.flexShrink = "0";
+    s.innerHTML = d; return s;
+  }
+  function icon(name, filled){
+    switch(name){
+      case "pin": return svg('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>');
+      case "copy": return svg('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>');
+      case "check": return svg('<polyline points="20 6 9 17 4 12"/>');
+      case "bookmark": return svg('<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>');
+      case "star": return svg('<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>', {fill: filled?"currentColor":"none"});
+      default: return svg("");
+    }
+  }
+
+  // ---- STATS
+  function refreshStats(){
+    $("#stat-n-total").textContent = NYT.length;
+    const cuisines = new Set(); NYT.forEach(r=>r.cuisines_list.forEach(c=>cuisines.add(c)));
+    $("#stat-n-cuisines").textContent = cuisines.size;
+    $("#stat-n-boroughs").textContent = 5;
+    $("#stat-n-been").textContent = [...state.been].filter(s=>NYT.find(r=>r.slug===s)).length;
+    $("#stat-n-want").textContent = [...state.want].filter(s=>NYT.find(r=>r.slug===s)).length;
+
+    $("#stat-h-total").textContent = HALAL.length;
+    const regions = new Set(HALAL.map(r=>r.region));
+    $("#stat-h-regions").textContent = regions.size;
+    const allTags = new Set(); HALAL.forEach(r=>r.tags.forEach(t=>allTags.add(t)));
+    $("#stat-h-tags").textContent = allTags.size;
+    $("#stat-h-been").textContent = [...state.been].filter(s=>HALAL.find(r=>r.slug===s)).length;
+    $("#stat-h-want").textContent = [...state.want].filter(s=>HALAL.find(r=>r.slug===s)).length;
+  }
+
+  // ---- TOAST
+  let toastTimer;
+  function toast(msg){
+    const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"),1600);
+  }
+
+  // ---- EXPORT
+  window.exportData = function(){
+    const find = slug => NYT.find(r=>r.slug===slug) || HALAL.find(r=>r.slug===slug);
+    const out = {
+      generated: new Date().toISOString(),
+      want_to_go: [...state.want].map(find).filter(Boolean).map(r=>({name:r.name, address:r.address||"", source: r.rank ? "NYT 100" : "Halal Guide", rating: state.ratings[r.slug]||null})),
+      been_there: [...state.been].map(find).filter(Boolean).map(r=>({name:r.name, address:r.address||"", source: r.rank ? "NYT 100" : "Halal Guide", rating: state.ratings[r.slug]||null}))
+    };
+    const blob = new Blob([JSON.stringify(out,null,2)],{type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href=url; a.download="seemabs-nyc-list.json"; a.click();
+    URL.revokeObjectURL(url); toast("List exported");
+  };
+
+  // ---- INIT
+  $("#year").textContent = new Date().getFullYear();
+  refreshStats();
+  // Initial indicator position after fonts load
+  requestAnimationFrame(()=>{ moveIndicator(); render(); });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(moveIndicator);
+})();
+</script>
+</body>
+</html>
