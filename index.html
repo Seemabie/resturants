@@ -6,6 +6,19 @@
 <title>Seemab's Tables · An NYC Dining Field Guide</title>
 <meta name="description" content="A dark-mode dining field guide to New York, built by Seemab. Critic-ranked picks and a halal directory across five boroughs and Long Island.">
 <meta name="author" content="Seemab">
+
+<!-- PWA / install-to-home-screen support -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0A0807">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Seemab's Tables">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -591,7 +604,8 @@
       <div class="credit-line">Built by <span class="credit-name">Seemab</span></div>
       <div class="credit-sub">A personal dining field guide for New York City. NYT data indexed from the 2026 NYT Best Restaurants in NYC list (ranks 11–100). Halal directory compiled from community sources: Zabihah, Eater, The Infatuation, Newsday, Yelp.</div>
     </div>
-    <div class="footer-meta">© <span id="year"></span> Seemab · <a href="#" id="export-link">Export my list</a></div>
+    <div class="footer-meta">© <span id="year"></span> Seemab · <a href="#" id="export-link">Export backup</a> · <a href="#" id="import-link">Import backup</a></div>
+    <input type="file" id="import-file" accept="application/json,.json" hidden>
   </div>
 </footer>
 
@@ -690,6 +704,8 @@
   $("#reset-btn").addEventListener("click", ()=>resetAll());
   $("#brand-link").addEventListener("click", e=>{ e.preventDefault(); resetAll(); });
   $("#export-link").addEventListener("click", e=>{ e.preventDefault(); exportData(); });
+  $("#import-link").addEventListener("click", e=>{ e.preventDefault(); $("#import-file").click(); });
+  $("#import-file").addEventListener("change", e=>importData(e.target.files[0]));
   $$("[data-clear]").forEach(b => b.addEventListener("click", ()=>{
     const t = b.dataset.clear;
     if(t==='nyt') f.nyt = { q:"", boroughs:new Set(), prices:new Set(), cuisine:"", status:new Set(), sort:"rank" };
@@ -1092,18 +1108,58 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"),1600);
   }
 
-  // ---- EXPORT
+  // ---- EXPORT / IMPORT (used for both readable backup and full restore)
   window.exportData = function(){
     const find = slug => NYT.find(r=>r.slug===slug) || HALAL.find(r=>r.slug===slug);
-    const out = {
-      generated: new Date().toISOString(),
+    const human = {
       want_to_go: [...state.want].map(find).filter(Boolean).map(r=>({name:r.name, address:r.address||"", source: r.rank ? "NYT 100" : "Halal Guide", rating: state.ratings[r.slug]||null})),
       been_there: [...state.been].map(find).filter(Boolean).map(r=>({name:r.name, address:r.address||"", source: r.rank ? "NYT 100" : "Halal Guide", rating: state.ratings[r.slug]||null}))
     };
+    const out = {
+      app: "Seemab's Tables",
+      version: 1,
+      generated: new Date().toISOString(),
+      backup: {
+        want: [...state.want],
+        been: [...state.been],
+        ratings: state.ratings
+      },
+      readable: human
+    };
     const blob = new Blob([JSON.stringify(out,null,2)],{type:"application/json"});
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href=url; a.download="seemabs-nyc-list.json"; a.click();
-    URL.revokeObjectURL(url); toast("List exported");
+    const stamp = new Date().toISOString().slice(0,10);
+    const a = document.createElement("a"); a.href=url; a.download=`seemabs-nyc-list-${stamp}.json`; a.click();
+    URL.revokeObjectURL(url); toast("Backup downloaded");
+  };
+
+  window.importData = function(file){
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev)=>{
+      try{
+        const data = JSON.parse(ev.target.result);
+        // Accept either the full backup envelope or just the raw state shape.
+        const src = (data && data.backup) ? data.backup : data;
+        if(!src || typeof src !== "object"){ toast("Invalid file"); return; }
+        const wantArr = Array.isArray(src.want) ? src.want : [];
+        const beenArr = Array.isArray(src.been) ? src.been : [];
+        const ratings = (src.ratings && typeof src.ratings === "object") ? src.ratings : {};
+        wantArr.forEach(s=>state.want.add(s));
+        beenArr.forEach(s=>{ state.been.add(s); state.want.delete(s); });
+        Object.assign(state.ratings, ratings);
+        saveState();
+        render();
+        toast(`Restored ${wantArr.length + beenArr.length} saves`);
+      }catch(err){
+        toast("Couldn't read file");
+      } finally {
+        // reset so re-importing the same file fires change again
+        const inp = document.getElementById("import-file");
+        if(inp) inp.value = "";
+      }
+    };
+    reader.readAsText(file);
   };
 
   // ---- INIT
